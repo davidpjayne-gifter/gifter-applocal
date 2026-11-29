@@ -1,9 +1,17 @@
 # GIFTer roadmap
 
-Reviewed 2026-11-29 against commit `11f3050` (2026-01-17), the tip of `main`.
-The app has not moved since mid-January 2026. This file is a snapshot of the repo
-and a short live check of https://gifter-applocal.vercel.app. It does not change
-app behavior. Update it as each item below ships.
+Reviewed 2026-11-29 against commit `11f3050` (2026-01-17), the tip of `main`
+at the time of the review. This file is a snapshot of the repo and a short live
+check of https://gifter-applocal.vercel.app. Update it as each item below ships.
+
+## Shipped
+
+- **Steps 1 and 2 (auth and RLS gaps, application layer).** Removed the open
+  fetch and the debug routes, and stopped service-role writes from trusting a
+  caller-supplied `list_id`. Pro from Checkout is granted only for a completed
+  subscription checkout whose `client_reference_id` is that user and whose
+  subscription status is `active` or `trialing`. Details are on steps 1 and 2
+  below. Schema, RLS, auth cookies, and the second Stripe path are unchanged.
 
 History runs from `e91362a` (2025-12-22, "Initial gift tracker with Supabase
 integration") through 146 commits on `main` only. There is no Lovable project
@@ -28,8 +36,8 @@ list.
 | Seasons, gifts, budget, goal date, wrap-up | Mostly complete | Create season, add gift, edit gift, mark wrapped / arrived / in transit, budget pill, goal date, wrap or reopen a person or a whole season. Add and edit go through API routes that check the caller's list. |
 | Free vs Pro limits | Partial | Enforced only when creating a gift: 2 people and 6 gifts per season (`lib/entitlements.ts`). `past_due` still counts as Pro. A stale `lib/limits.ts` says 3 gifts and is unused. Client-side deletes do not go through this check. |
 | Pro checkout and portal | Partial, two copies | The UI calls `/api/billing/checkout` (`STRIPE_PRICE_ID`) and `/api/billing/portal`. A second pair, `/api/stripe/checkout` and `/api/stripe/portal`, uses `STRIPE_PRICE_ID_YEARLY` and a success URL (`/upgrade/success`) that does not exist. Nothing in the UI calls the second pair. |
-| Stripe webhook | Written, not proven | `/api/stripe/webhook` verifies the signature, dedupes on `stripe_events`, and updates `profiles`. Those tables are not in the repo, so a missing table makes every event return 500. `checkout.session.completed` falls back to `active` when no subscription is attached. `/billing/success` writes Pro onto whoever is logged in, without checking that the Checkout session is theirs or paid. |
-| Share a person or a list | Partial | The button on `/gifts` posts to `/api/share`, stores a `gift_shares` row, and `/share/[token]` shows gift titles to anyone with the link. The route does not check that the caller owns `list_id`. |
+| Stripe webhook | Written, not proven | `/api/stripe/webhook` verifies the signature, dedupes on `stripe_events`, and updates `profiles`. Those tables are not in the repo, so a missing table makes every event return 500. `checkout.session.completed` and `/billing/success` grant Pro only for a completed subscription checkout whose `client_reference_id` is that user and whose subscription is `active` or `trialing` (step 2). Later subscription events still treat `past_due` as Pro. |
+| Share a person or a list | Partial | The button on `/gifts` posts to `/api/share`, stores a `gift_shares` row, and `/share/[token]` shows gift titles to anyone with the link. The route uses the caller's own list and only a season on that list (step 2). |
 | Explore categories (For Him / Her / Them / Home) | Complete as a static catalog | Hardcoded Amazon links (`amzn.to` and `tag=morganjayne-20`) with an affiliate disclosure. This is the affiliate fallback, and it does not call Amazon's API. |
 | Explore trending and Popular | Stub | `/explore` reads `gift_stats`. The only writer is `/api/gifts/[giftId]/done`, which no UI calls and which updates columns (`status`, `done_at`, `price`, `category`) the rest of the app does not use. Saving a trending gift omits the recipient, so `/api/gifts` rejects it. `/explore/popular` is copy that says Pro tools are "on the way." |
 | Amazon Product Advertising API | Stub | `/api/amazon/products` signs PA-API requests. No page calls it. |
@@ -91,7 +99,7 @@ UI: `/`, `/login`, `/auth/callback`, `/gifts`, `/settings`, `/pricing`, `/upgrad
 
 API that the UI actually calls: `/api/auth/session`, `/api/gifts`, `/api/gifts/[giftId]`, `/api/gifts/summary`, `/api/seasons/new`, `/api/seasons/[seasonId]/budget`, `/api/seasons/[seasonId]/goal-date`, `/api/share`, `/api/billing/checkout`, `/api/billing/portal`, `/api/billing/sync`, `/api/settings`, `/api/account/delete`, `/api/stripe/webhook`.
 
-Present and unused or unfinished: `/api/stripe/checkout`, `/api/stripe/portal`, `/api/share/create`, `/api/share/recipient`, `/api/gifts/[giftId]/done`, `/api/explore`, `/api/amazon/products`, `/api/link-preview`, `/api/debug/auth-redirect`, `/api/debug/subscription`. `/api/explore` is fetched by the explore page, but the page has no working writer, so it is an empty state in practice.
+Present and unused or unfinished: `/api/stripe/checkout`, `/api/stripe/portal`, `/api/share/create`, `/api/share/recipient`, `/api/gifts/[giftId]/done`, `/api/explore`, `/api/amazon/products`. `/api/explore` is fetched by the explore page, but the page has no working writer, so it is an empty state in practice. Removed in step 1: `/api/link-preview`, `/api/debug/auth-redirect`, `/api/debug/subscription`.
 
 ### Env var names
 
@@ -109,7 +117,7 @@ Required for the core app:
 
 Also read, not all of them needed:
 
-- `APP_URL` (only the debug route)
+- `APP_URL` (was only read by the removed debug route; nothing reads it now)
 - `STRIPE_PRICE_ID_YEARLY` (only the unused `/api/stripe/checkout`)
 - `AMAZON_PAAPI_ACCESS_KEY`, `AMAZON_PAAPI_SECRET_KEY`, `AMAZON_PARTNER_TAG`, `AMAZON_PARTNER_TYPE`, `AMAZON_MARKETPLACE` (only the unused PA-API route)
 - `VERCEL_ENV`, `NODE_ENV`
@@ -150,15 +158,15 @@ There are no tests and no CI workflow.
 ### Bugs and leftovers worth knowing
 
 - Two Stripe checkout implementations and two price env vars. Only `/api/billing/*` is wired to the buttons.
-- Webhook handler exists and is not a stub, but it can grant Pro on a Checkout session that has no subscription, and the success page can attach a session to the wrong user.
-- `/api/share` trusts `list_id` from the body. Several gifts-page server actions (`reopenRecipient`, `wrapUpSeason`, `reopenSeason`, `updateRecipientDetails`) do not check the list against the signed-in user. They use the service role, so RLS would not save them.
+- Webhook handler exists and is not a stub. Checkout completion no longer grants Pro without an `active` or `trialing` subscription, and the success page no longer attaches a session to a different user (step 2). `past_due` still counts as Pro on later subscription events.
+- `/api/share` and the gifts-page server actions that write with the service role now use the caller's list (step 2). RLS is still not in the repo, so browser writes are unchanged.
 - Gift delete, profile rename, and device revoke run in the browser with the anon key. Whether that is safe depends on RLS that is not in the repo.
 - Login collects gender and age, then ignores them. `LoginForm` takes `nextPath` and never uses it.
 - `AuthRedirectGate` reloads `/gifts` for logged-out people.
 - `lib/limits.ts` (`MAX_FREE_GIFTS = 3`) disagrees with the enforced limit of 6.
-- AfterShip sync, screenshot share, link-preview grid, PA-API route, and the "done gift" stats route are leftover. Screenshot share writes `gift_lists.share_token`; the public share page only looks up `gift_shares.share_token`.
+- AfterShip sync, screenshot share, PA-API route, and the "done gift" stats route are leftover. The link-preview grid was removed in step 1. Screenshot share writes `gift_lists.share_token`; the public share page only looks up `gift_shares.share_token`.
 - `/api/settings` has repeated fallback blocks that log the same error twice, and it logs Stripe customer ids on every request, including production.
-- A Debug link on `/gifts` is shown only when the session email matches a hardcoded personal address, and it opens `/api/debug/subscription`.
+- The Debug link on `/gifts` (hardcoded personal email, opening `/api/debug/subscription`) was removed in step 1.
 - `productionBrowserSourceMaps: true` ships browser source maps in production.
 
 ## 4. Security
@@ -201,12 +209,12 @@ RLS cannot be audited from this repo. There are zero policies in git. Most
 server code uses the service role, which bypasses RLS. The gaps below are in
 the application, independent of whatever the dashboard currently has.
 
-1. **`/api/link-preview` is an unauthenticated open fetch.** It GETs any `http(s)` URL the caller supplies and returns Open Graph tags. Nothing in the UI uses it. Remove it.
-2. **`/api/debug/auth-redirect` is unauthenticated and live.** It returns the configured app URL and whether it matches the expected custom domain. Confirmed 200 on the Vercel host during this review.
-3. **`/api/debug/subscription` returns billing internals** to any logged-in user: Stripe customer and subscription ids, and the first 7 characters of `STRIPE_SECRET_KEY` (enough to tell test from live). The gifts page links it for one hardcoded email, but the route itself only checks that some user is logged in.
-4. **`/api/share` does not check list ownership.** Any logged-in user who can guess or reuse a `list_id` and `season_id` can rotate that list's share token. The share page then shows gift titles.
-5. **Service-role server actions trust ids from the form.** `reopenRecipient` does not check the list at all. `wrapUpSeason`, `reopenSeason`, and `updateRecipientDetails` check that the season is on the submitted list, not that the list belongs to the caller. Settings' reopen action does check ownership. Match that.
-6. **`/billing/success` writes Pro from `session_id` onto the cookie user.** It does not require `client_reference_id` to match, and it does not require `payment_status` paid. The webhook can also mark Pro `active` when the Checkout session has no subscription.
+1. **`/api/link-preview` was an unauthenticated open fetch.** It GETed any `http(s)` URL the caller supplied and returned Open Graph tags. Nothing in the UI used it. **Shipped:** route and `LinkPreviewGrid` deleted.
+2. **`/api/debug/auth-redirect` was unauthenticated and live.** It returned the configured app URL and whether it matched the expected custom domain. Confirmed 200 on the Vercel host during this review. **Shipped:** route deleted.
+3. **`/api/debug/subscription` returned billing internals** to any logged-in user: Stripe customer and subscription ids, and the first 7 characters of `STRIPE_SECRET_KEY` (enough to tell test from live). The gifts page linked it for one hardcoded email, but the route itself only checked that some user was logged in. **Shipped:** route and the Debug link deleted.
+4. **`/api/share` did not check list ownership.** Any logged-in user who could guess or reuse a `list_id` and `season_id` could rotate that list's share token. The share page then shows gift titles. **Shipped:** the route loads the caller's list with `getOrCreateCurrentList`, ignores `list_id` from the body, and only shares a season on that list.
+5. **Service-role server actions trusted ids from the form.** `reopenRecipient` did not check the list at all. `wrapUpSeason`, `reopenSeason`, and `updateRecipientDetails` checked that the season was on the submitted list, not that the list belonged to the caller. Settings' reopen action does check ownership. **Shipped:** those four actions, plus `markRecipientWrappedUp`, ignore the submitted `list_id` and write only when the season is on the caller's list.
+6. **`/billing/success` wrote Pro from `session_id` onto the cookie user.** It did not require `client_reference_id` to match, and it did not require `payment_status` paid. The webhook could also mark Pro `active` when the Checkout session had no subscription. **Shipped:** both grant Pro only when the session is a completed subscription checkout, `client_reference_id` is that user, payment status is `paid` or `no_payment_required` (trials and $0 checkouts), and the subscription status is `active` or `trialing`. `past_due` on later subscription events is unchanged (item 10).
 7. **Browser writes assume RLS.** Deleting a gift, renaming the profile, and revoking a device use the anon client. If those tables were created without RLS, the public anon key is enough to read and write them. Export the policies and move deletes behind the same list check as `PATCH /api/gifts/[giftId]`.
 8. **`/api/explore` is unauthenticated** and reads `gift_stats` with the service role. Low impact if that table is only aggregate titles. Still do not leave a service-role route public without a reason.
 9. **Account delete is incomplete**, so a "deleted" user can leave gift rows and a live Stripe subscription behind.
@@ -222,8 +230,8 @@ the application, independent of whatever the dashboard currently has.
 Each item is one PR. Do them in this order. Do not add features on top of the
 auth and data bugs.
 
-1. **Remove the open routes.** Delete `/api/link-preview` and `LinkPreviewGrid`. Delete `/api/debug/auth-redirect` or require an admin check. Stop `/api/debug/subscription` from returning a key prefix and Stripe ids, and remove the hardcoded email Debug link on `/gifts`.
-2. **Check ownership on every service-role write.** `/api/share` and the gifts-page server actions must load the caller's list via `getOrCreateCurrentList` and ignore any other `list_id`. On `/billing/success` and in the webhook, set Pro only when the Checkout session's `client_reference_id` is that user and the subscription status is `active` or `trialing`.
+1. **Remove the open routes. Shipped.** Deleted `/api/link-preview`, `LinkPreviewGrid`, `/api/debug/auth-redirect`, and `/api/debug/subscription`. Removed the hardcoded email Debug link on `/gifts`. Nothing in the UI called the link-preview route.
+2. **Check ownership on every service-role write. Shipped.** `/api/share` and the gifts-page server actions (`reopenRecipient`, `wrapUpSeason`, `reopenSeason`, `updateRecipientDetails`, and `markRecipientWrappedUp`) load the caller's list via `getOrCreateCurrentList` and ignore any other `list_id`. They write only when the season is on that list. On `/billing/success` and in `checkout.session.completed`, Pro is set only when `client_reference_id` is that user and the subscription status is `active` or `trialing`. Other service-role writes already scoped to the signed-in user (gift create and edit, season budget and goal date, settings reopen, billing checkout and portal, billing sync, account delete). Billing sync is still the repair button and still matches Stripe by that user's own email.
 3. **Commit the database.** Export the live tables, the `increment_gift_stat` function, and the RLS policies into `supabase/migrations`. Turn RLS on for every table the browser can touch. Move gift delete to an API route that checks `list_id`, same as edit. Until that export exists, do not assume the historical publishable key is harmless.
 4. **Keep one Stripe path.** Delete `/api/stripe/checkout` and `/api/stripe/portal` so `STRIPE_PRICE_ID_YEARLY` cannot drift from `STRIPE_PRICE_ID`. Confirm `stripe_events` and `billing_events` exist (part of step 3) so the webhook is not failing closed. Stop the settings route from logging Stripe ids. In the Stripe dashboard, point the webhook at `/api/stripe/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`.
 5. **Fix sign-in before any more auth patches.** Store the Supabase session with `@supabase/ssr` cookies instead of copying a short-lived access token into a 30-day cookie. Drop gender and age from the login form until something saves them. Put a safe `next` on `emailRedirectTo` (the server allowlist is only `/` and `/gifts`; keep it that tight). Send logged-out `/gifts` to `/login` instead of reloading itself.
