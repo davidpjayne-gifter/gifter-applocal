@@ -151,6 +151,23 @@ async function getUserIdFromCookie() {
   return userData.user.id;
 }
 
+/** Caller's list from getOrCreateCurrentList, and only if this season is on that list. */
+async function ownedListIdForSeason(userId: string, seasonId: string) {
+  const trimmed = seasonId.trim();
+  if (!isUuid(trimmed)) return null;
+
+  const { id: listId } = await getOrCreateCurrentList(userId);
+  const { data: season } = await supabaseAdmin
+    .from("seasons")
+    .select("id")
+    .eq("id", trimmed)
+    .eq("list_id", listId)
+    .maybeSingle();
+
+  if (!season?.id) return null;
+  return listId;
+}
+
 /* ---------------- SERVER ACTIONS ---------------- */
 
 async function updateGiftStatus(formData: FormData) {
@@ -252,14 +269,15 @@ async function markRecipientWrappedUp(formData: FormData) {
   "use server";
 
   const recipientKey = String(formData.get("recipientKey") || "");
-  const seasonId = String(formData.get("seasonId") || "");
+  const seasonId = String(formData.get("seasonId") || "").trim();
 
   if (!recipientKey || !seasonId) return;
 
   const userId = await getUserIdFromCookie();
   if (!userId) return;
 
-  const { id: listId } = await getOrCreateCurrentList(userId);
+  const listId = await ownedListIdForSeason(userId, seasonId);
+  if (!listId) return;
 
   const q = supabaseAdmin
     .from("gifts")
@@ -293,12 +311,14 @@ async function reopenRecipient(formData: FormData) {
 
   const recipientKey = String(formData.get("recipientKey") || "").trim().toLowerCase();
   const seasonId = String(formData.get("seasonId") || "").trim();
-  const listId = String(formData.get("listId") || "").trim();
 
-  if (!recipientKey || !seasonId || !listId) return;
+  if (!recipientKey || !seasonId) return;
 
   const userId = await getUserIdFromCookie();
   if (!userId) return;
+
+  const listId = await ownedListIdForSeason(userId, seasonId);
+  if (!listId) return;
 
   await supabaseAdmin
     .from("recipient_wrapups")
@@ -314,21 +334,13 @@ async function wrapUpSeason(formData: FormData) {
   "use server";
 
   const seasonId = String(formData.get("seasonId") || "").trim();
-  const listId = String(formData.get("listId") || "").trim();
-
-  if (!seasonId || !listId || !isUuid(seasonId) || !isUuid(listId)) return;
+  if (!seasonId) return;
 
   const userId = await getUserIdFromCookie();
   if (!userId) return;
 
-  const { data: season } = await supabaseAdmin
-    .from("seasons")
-    .select("id")
-    .eq("id", seasonId)
-    .eq("list_id", listId)
-    .maybeSingle();
-
-  if (!season) return;
+  const listId = await ownedListIdForSeason(userId, seasonId);
+  if (!listId) return;
 
   await supabaseAdmin
     .from("seasons")
@@ -343,21 +355,13 @@ async function reopenSeason(formData: FormData) {
   "use server";
 
   const seasonId = String(formData.get("seasonId") || "").trim();
-  const listId = String(formData.get("listId") || "").trim();
-
-  if (!seasonId || !listId || !isUuid(seasonId) || !isUuid(listId)) return;
+  if (!seasonId) return;
 
   const userId = await getUserIdFromCookie();
   if (!userId) return;
 
-  const { data: season } = await supabaseAdmin
-    .from("seasons")
-    .select("id")
-    .eq("id", seasonId)
-    .eq("list_id", listId)
-    .maybeSingle();
-
-  if (!season) return;
+  const listId = await ownedListIdForSeason(userId, seasonId);
+  if (!listId) return;
 
   await supabaseAdmin
     .from("seasons")
@@ -373,14 +377,16 @@ async function updateRecipientDetails(formData: FormData) {
 
   const recipientKey = String(formData.get("recipientKey") || "").trim().toLowerCase();
   const seasonId = String(formData.get("seasonId") || "").trim();
-  const listId = String(formData.get("listId") || "").trim();
   const genderRaw = String(formData.get("gender") || "").trim();
   const ageRangeRaw = String(formData.get("ageRange") || "").trim();
 
-  if (!recipientKey || !seasonId || !listId) return;
+  if (!recipientKey || !seasonId) return;
 
   const userId = await getUserIdFromCookie();
   if (!userId) return;
+
+  const listId = await ownedListIdForSeason(userId, seasonId);
+  if (!listId) return;
 
   const payload = {
     season_id: seasonId,
@@ -413,13 +419,11 @@ export default async function GiftsPage(props: {
   const cookieStore = await cookies();
   const token = cookieStore.get("sb-access-token")?.value ?? null;
   let userId: string | null = null;
-  let userEmail: string | null = null;
 
   if (token) {
     const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
     if (!userErr && userData?.user?.id) {
       userId = userData.user.id;
-      userEmail = userData.user.email ?? null;
     }
   }
 
@@ -631,18 +635,7 @@ export default async function GiftsPage(props: {
             <div style={{ fontSize: 22, fontWeight: 900, textAlign: "center", flex: 1 }}>
               My GIFTs
             </div>
-            <div style={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
-              {userEmail === "davidpjayne@gmail.com" && (
-                <a
-                  href="/api/debug/subscription"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs underline opacity-70 hover:opacity-100"
-                >
-                  Debug
-                </a>
-              )}
-            </div>
+            <div style={{ flex: 1, display: "flex", justifyContent: "flex-end" }} />
           </div>
 
           <div className="mt-3 flex w-full flex-col items-center gap-3">

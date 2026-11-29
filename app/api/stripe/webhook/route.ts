@@ -38,6 +38,14 @@ function isProStatus(status: string | null | undefined) {
   return status === "active" || status === "trialing" || status === "past_due";
 }
 
+function checkoutGrantsPro(status: string | null | undefined) {
+  return status === "active" || status === "trialing";
+}
+
+function checkoutPaymentSettled(session: Stripe.Checkout.Session) {
+  return session.payment_status === "paid" || session.payment_status === "no_payment_required";
+}
+
 async function handleCheckoutCompleted(params: {
   stripe: Stripe;
   session: Stripe.Checkout.Session;
@@ -45,12 +53,19 @@ async function handleCheckoutCompleted(params: {
   const { stripe, session } = params;
 
   const userId =
-    (typeof session.client_reference_id === "string" && session.client_reference_id) ||
-    (typeof session.metadata?.supabase_user_id === "string" && session.metadata.supabase_user_id) ||
-    null;
+    typeof session.client_reference_id === "string" && session.client_reference_id
+      ? session.client_reference_id
+      : null;
+
+  const stripeCustomerId =
+    typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
+  const stripeSubscriptionId =
+    typeof session.subscription === "string"
+      ? session.subscription
+      : session.subscription?.id ?? null;
 
   if (!userId) {
-    console.error("❌ checkout.session.completed missing userId", {
+    console.error("❌ checkout.session.completed missing client_reference_id", {
       sessionId: session.id,
     });
 
@@ -63,13 +78,6 @@ async function handleCheckoutCompleted(params: {
     };
   }
 
-  const stripeCustomerId =
-    typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
-  const stripeSubscriptionId =
-    typeof session.subscription === "string"
-      ? session.subscription
-      : session.subscription?.id ?? null;
-
   let subscription: Stripe.Subscription | null = null;
   let subscriptionStatus: string | null = null;
   let currentPeriodEnd: string | null = null;
@@ -81,13 +89,36 @@ async function handleCheckoutCompleted(params: {
     currentPeriodEnd = typeof cpe === "number" ? new Date(cpe * 1000).toISOString() : null;
   }
 
+  const grantsPro =
+    session.status === "complete" &&
+    session.mode === "subscription" &&
+    checkoutPaymentSettled(session) &&
+    checkoutGrantsPro(subscriptionStatus);
+
+  if (!grantsPro) {
+    console.error("❌ checkout.session.completed did not grant Pro", {
+      sessionId: session.id,
+      sessionStatus: session.status,
+      paymentStatus: session.payment_status,
+      subscriptionStatus,
+    });
+
+    return {
+      handled: true,
+      userId,
+      stripeCustomerId,
+      stripeSubscriptionId,
+      subscription,
+    };
+  }
+
   const { error } = await supabaseAdmin
     .from("profiles")
     .update({
       stripe_customer_id: stripeCustomerId,
       stripe_subscription_id: stripeSubscriptionId,
-      subscription_status: subscriptionStatus ?? "active",
-      is_pro: isProStatus(subscriptionStatus ?? "active"),
+      subscription_status: subscriptionStatus,
+      is_pro: true,
       current_period_end: currentPeriodEnd,
     })
     .eq("id", userId);
@@ -102,7 +133,7 @@ async function handleCheckoutCompleted(params: {
       console.log("[stripe-webhook][debug]", {
         event: "checkout.session.completed",
         userId,
-        status: subscriptionStatus ?? "active",
+        status: subscriptionStatus,
         stripeCustomerId,
         stripeSubscriptionId,
       });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getOrCreateCurrentList } from "@/lib/currentList";
 
 function getAccessToken(req: NextRequest) {
   return (
@@ -25,15 +26,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const scope = body?.scope === "recipient" ? "recipient" : "list";
     const season_id = typeof body?.season_id === "string" ? body.season_id.trim() : "";
-    const list_id = typeof body?.list_id === "string" ? body.list_id.trim() : "";
     const recipient_key =
       (typeof body?.recipient_key === "string" ? body.recipient_key : "").trim().toLowerCase();
 
     if (!season_id) {
       return NextResponse.json({ error: "Missing season_id" }, { status: 400 });
-    }
-    if (!list_id) {
-      return NextResponse.json({ error: "Missing list_id" }, { status: 400 });
     }
 
     if (scope === "recipient" && !recipient_key) {
@@ -42,6 +39,25 @@ export async function POST(req: NextRequest) {
 
     if (scope === "list" && recipient_key) {
       return NextResponse.json({ error: "recipient_key is not allowed for list scope" }, { status: 400 });
+    }
+
+    // Ignore any list_id in the body. Shares are only for the caller's list.
+    const currentList = await getOrCreateCurrentList(userData.user.id);
+    const list_id = currentList.id;
+
+    const { data: season, error: seasonError } = await supabaseAdmin
+      .from("seasons")
+      .select("id")
+      .eq("id", season_id)
+      .eq("list_id", list_id)
+      .maybeSingle();
+
+    if (seasonError) {
+      console.error("season lookup error:", seasonError);
+      return NextResponse.json({ error: "Could not verify season" }, { status: 500 });
+    }
+    if (!season) {
+      return NextResponse.json({ error: "Season not found" }, { status: 404 });
     }
 
     const share_token = crypto.randomBytes(16).toString("hex");
@@ -81,7 +97,8 @@ export async function POST(req: NextRequest) {
       const { error: updateError } = await supabaseAdmin
         .from("gift_shares")
         .update({ share_token, created_at })
-        .eq("id", existing.id);
+        .eq("id", existing.id)
+        .eq("list_id", list_id);
 
       if (updateError) {
         console.error("gift_shares update error:", updateError);
