@@ -95,15 +95,30 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
 
   async function finalizeDelete() {
     try {
-      const { error } = await supabase.from("gifts").delete().eq("id", gift.id);
-      if (error) {
-        console.error("Failed to delete gift:", error);
-        toast.error("Could not delete gift. Please try again.");
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) {
+        toast.error("Please sign in first.");
+        setRemoved(false);
+        return;
+      }
+
+      const result = await safeFetchJson(`/api/gifts/${gift.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!result.ok || result.text) {
+        const message =
+          (result.json as any)?.error?.message ||
+          (result.json as any)?.error ||
+          "Could not delete gift. Please try again.";
+        toast.error(typeof message === "string" ? message : "Could not delete gift. Please try again.");
         setRemoved(false);
       }
     } catch (err: any) {
       console.error("Failed to delete gift:", err);
-      toast.error("Could not delete gift. Please try again.");
+      toast.error(err?.message || "Could not delete gift. Please try again.");
       setRemoved(false);
     } finally {
       setDeleting(false);

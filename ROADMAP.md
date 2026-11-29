@@ -11,7 +11,17 @@ check of https://gifter-applocal.vercel.app. Update it as each item below ships.
   caller-supplied `list_id`. Pro from Checkout is granted only for a completed
   subscription checkout whose `client_reference_id` is that user and whose
   subscription status is `active` or `trialing`. Details are on steps 1 and 2
-  below. Schema, RLS, auth cookies, and the second Stripe path are unchanged.
+  below. Auth cookies and the second Stripe path are unchanged.
+- **Step 3 (database in git).** `supabase/migrations/20250101_baseline_live_schema.sql`
+  records the live public schema and does nothing when those nine tables
+  already exist. `20261129_close_profile_and_rls_holes.sql` drops the anon
+  dev-list policies, stops signed-in users from writing Pro and Stripe columns
+  on `profiles` (name updates stay on the anon client), folds the overlapping
+  `owner_id` / `user_id` policies into one policy per action, and locks down
+  `handle_new_user`. Gift delete goes through `DELETE /api/gifts/[giftId]`.
+  The devices card is gone: `user_devices` is not in the live database.
+  Apply order and risks are on step 3 below. The migrations have not been
+  applied to the live database.
 
 History runs from `e91362a` (2025-12-22, "Initial gift tracker with Supabase
 integration") through 146 commits on `main` only. There is no Lovable project
@@ -34,16 +44,16 @@ list.
 | Session cookie | Partial | The browser keeps a Supabase session. `AuthSessionSync` copies the access token into an httpOnly `sb-access-token` cookie (30-day `maxAge`). Server pages trust that cookie. Supabase access tokens expire in about an hour, so server pages go "logged out" unless a tab is open to refresh the cookie. A refresh-token cookie is read on `/login` and never written. |
 | Home | Complete enough | Signed-out visitors are redirected to `/login`. Signed-in visitors see season summaries from `/api/gifts/summary`. |
 | Seasons, gifts, budget, goal date, wrap-up | Mostly complete | Create season, add gift, edit gift, mark wrapped / arrived / in transit, budget pill, goal date, wrap or reopen a person or a whole season. Add and edit go through API routes that check the caller's list. |
-| Free vs Pro limits | Partial | Enforced only when creating a gift: 2 people and 6 gifts per season (`lib/entitlements.ts`). `past_due` still counts as Pro. A stale `lib/limits.ts` says 3 gifts and is unused. Client-side deletes do not go through this check. |
+| Free vs Pro limits | Partial | Enforced only when creating a gift: 2 people and 6 gifts per season (`lib/entitlements.ts`). `past_due` still counts as Pro. A stale `lib/limits.ts` says 3 gifts and is unused. Deletes do not go through this check. |
 | Pro checkout and portal | Partial, two copies | The UI calls `/api/billing/checkout` (`STRIPE_PRICE_ID`) and `/api/billing/portal`. A second pair, `/api/stripe/checkout` and `/api/stripe/portal`, uses `STRIPE_PRICE_ID_YEARLY` and a success URL (`/upgrade/success`) that does not exist. Nothing in the UI calls the second pair. |
-| Stripe webhook | Written, not proven | `/api/stripe/webhook` verifies the signature, dedupes on `stripe_events`, and updates `profiles`. Those tables are not in the repo, so a missing table makes every event return 500. `checkout.session.completed` and `/billing/success` grant Pro only for a completed subscription checkout whose `client_reference_id` is that user and whose subscription is `active` or `trialing` (step 2). Later subscription events still treat `past_due` as Pro. |
+| Stripe webhook | Written, not proven | `/api/stripe/webhook` verifies the signature, dedupes on `stripe_events`, and updates `profiles`. Both `stripe_events` and `billing_events` exist in the live database and are in the baseline migration (step 3); a missing table would still make every event return 500. `checkout.session.completed` and `/billing/success` grant Pro only for a completed subscription checkout whose `client_reference_id` is that user and whose subscription is `active` or `trialing` (step 2). Later subscription events still treat `past_due` as Pro. |
 | Share a person or a list | Partial | The button on `/gifts` posts to `/api/share`, stores a `gift_shares` row, and `/share/[token]` shows gift titles to anyone with the link. The route uses the caller's own list and only a season on that list (step 2). |
 | Explore categories (For Him / Her / Them / Home) | Complete as a static catalog | Hardcoded Amazon links (`amzn.to` and `tag=morganjayne-20`) with an affiliate disclosure. This is the affiliate fallback, and it does not call Amazon's API. |
 | Explore trending and Popular | Stub | `/explore` reads `gift_stats`. The only writer is `/api/gifts/[giftId]/done`, which no UI calls and which updates columns (`status`, `done_at`, `price`, `category`) the rest of the app does not use. Saving a trending gift omits the recipient, so `/api/gifts` rejects it. `/explore/popular` is copy that says Pro tools are "on the way." |
 | Amazon Product Advertising API | Stub | `/api/amazon/products` signs PA-API requests. No page calls it. |
 | Tracking sync | Dead | `SyncTrackingButton` posts to `/api/aftership/sync`. That route was deleted. The button is not rendered. |
-| Devices | Stub | Settings shows "2 max" and a revoke button. Nothing in the app inserts into `user_devices`. |
-| Account delete | Partial | Deletes `user_devices`, `profiles`, and the auth user. Does not delete gifts, seasons, lists, or shares, and does not cancel Stripe. |
+| Devices | Removed | The live database has no `user_devices` table. The settings card, revoke button, and the account-delete query against that table are gone. |
+| Account delete | Partial | Deletes `profiles` and the auth user. Does not delete gifts, seasons, lists, or shares, and does not cancel Stripe. |
 | Recipient gender / age | Dead UI | The gifts page can display `gender` and `age_range` from `recipient_wrapups`. The editor (`RecipientDetailsSheet`) and the server action that writes them are unused. |
 | Pricing and upgrade pages | Complete enough | Both start `/api/billing/checkout`. Price shown in the UI is $9/year. The charged amount is whatever `STRIPE_PRICE_ID` points at. |
 
@@ -67,29 +77,43 @@ App Router only. There is no `pages/` directory and no `middleware.ts`.
 
 Data access is almost all `lib/supabaseAdmin.ts` (service role, RLS bypassed).
 The browser client (`lib/supabase.ts`, anon key) is still used for the session,
-deleting a gift, saving a profile name, deleting a device, and reading
-`profiles` / `seasons` on the client.
+saving a profile name, and reading `profiles` / `seasons` on the client.
+Gift delete is `DELETE /api/gifts/[giftId]`, which checks the caller's list
+the same way `PATCH /api/gifts/[giftId]` does.
 
 ### Schema in git
 
-`supabase/migrations/` has one file, `20250102_add_goal_date_to_seasons.sql`,
-which adds `goal_date` and `goal_date_set_at` to `public.seasons`. There is no
-`CREATE TABLE` and no RLS policy in the repo. The live database was built in
-the Supabase dashboard and is not reproducible from this checkout.
+`supabase/migrations/` has three files. Apply them in this order. The live
+database's migration history was empty on 2026-11-29, so all three are new to
+it even though the objects already exist.
+
+1. `20250101_baseline_live_schema.sql` — the live public schema (tables,
+   constraints, indexes, RLS, policies, `handle_new_user`,
+   `increment_gift_stat`, and the `on_auth_user_created` trigger). No-op when
+   all nine tables already exist.
+2. `20250102_add_goal_date_to_seasons.sql` — adds `goal_date` and
+   `goal_date_set_at` if they are missing. They are already in the live table
+   and in the baseline, so this is a no-op in both cases.
+3. `20261129_close_profile_and_rls_holes.sql` — the security fix. This is the
+   one that changes the live database. See step 3.
+
+The catalog export did not include `profiles.name` or `profiles.email`. The
+settings screen already selects both and saves `name` from the browser. The
+security migration adds those two columns as nullable text. `user_devices` is
+not in the live database and is not created.
 
 Tables and columns the code expects:
 
-- `profiles` — `id`, `email`, `name`, `is_pro`, `subscription_status`, `current_period_end`, `stripe_customer_id`, `stripe_subscription_id`, `pro_expires_at`
-- `gift_lists` — `id`, `owner_id`, `created_at`, `share_token`
-- `seasons` — `id`, `name`, `list_id`, `is_active`, `budget`, `goal_date`, `goal_date_set_at`, `created_at`, `is_wrapped_up`, `wrapped_up_at`
-- `gifts` — `id`, `title`, `recipient_name`, `cost`, `tracking_number`, `shipping_status`, `delivery_eta`, `wrapped`, `list_id`, `season_id`, `created_at`
-- `recipient_wrapups` — `season_id`, `list_id`, `recipient_key`, `wrapped_up_at`, `gender`, `age_range` (unique on the first three)
-- `gift_shares` — `id`, `list_id`, `season_id`, `scope`, `recipient_key`, `share_token`, `created_at`
-- `user_devices` — `id`, `user_id`, `device_label`, `last_seen_at`, `created_at`
-- `stripe_events` — `event_id` (unique)
-- `billing_events` — `user_id`, `event_type`, `stripe_event_id`, `payload`
-- `gift_stats` — `id`, `title`, `category`, `price_bucket`, `count`, `updated_at`, `created_at`
-- RPC `increment_gift_stat(p_title, p_category, p_price_bucket)`
+- `profiles` — `id`, `email`, `name`, `tier`, `is_pro`, `subscription_status`, `current_period_end`, `stripe_customer_id`, `stripe_subscription_id`, `pro_expires_at`, `created_at`, `updated_at`. `name` and `email` are added by the security migration; the export did not have them.
+- `gift_lists` — `id`, `name`, `owner_id`, `user_id`, `share_token`, `created_at`. The app writes `owner_id` only.
+- `seasons` — `id`, `name`, `list_id`, `is_active`, `budget`, `goal_date`, `goal_date_set_at`, `created_at`, `is_wrapped_up`, `wrapped_up_at`. `list_id` has no foreign key.
+- `gifts` — `id`, `title`, `recipient_name`, `cost`, `tracking_number`, `shipping_status`, `delivery_eta`, `carrier`, `wrapped`, `list_id`, `season_id`, `created_at` (`timestamp without time zone`). `season_id` has no foreign key.
+- `recipient_wrapups` — `season_id`, `list_id`, `recipient_key`, `wrapped_up_at`, `gender`, `age_range` (unique on the first three). `list_id` has no foreign key.
+- `gift_shares` — `id`, `list_id`, `season_id`, `scope`, `recipient_key`, `share_token`, `created_at`. RLS is `deny_all`; only the service role is granted.
+- `stripe_events` — `event_id` primary key, `created_at`. `deny_all`, service role only.
+- `billing_events` — `user_id`, `event_type`, `stripe_event_id`, `payload`, `created_at`. `deny_all`, service role only.
+- `gift_stats` — `id`, `title`, `category`, `price_bucket`, `count`, `updated_at`, `created_at`. `deny_all`, service role only.
+- RPC `increment_gift_stat(p_title, p_category, p_price_bucket)` — security invoker. Client JWTs cannot write `gift_stats`.
 
 The done-route also reads `gifts.status`, `gifts.done_at`, `gifts.category`, and `gifts.price`. Nothing else does. Treat those as leftover column names, not the real schema.
 
@@ -159,8 +183,8 @@ There are no tests and no CI workflow.
 
 - Two Stripe checkout implementations and two price env vars. Only `/api/billing/*` is wired to the buttons.
 - Webhook handler exists and is not a stub. Checkout completion no longer grants Pro without an `active` or `trialing` subscription, and the success page no longer attaches a session to a different user (step 2). `past_due` still counts as Pro on later subscription events.
-- `/api/share` and the gifts-page server actions that write with the service role now use the caller's list (step 2). RLS is still not in the repo, so browser writes are unchanged.
-- Gift delete, profile rename, and device revoke run in the browser with the anon key. Whether that is safe depends on RLS that is not in the repo.
+- `/api/share` and the gifts-page server actions that write with the service role now use the caller's list (step 2). RLS for the live database is in `supabase/migrations` (step 3) and still has to be applied by hand.
+- Profile rename still runs in the browser with the anon client, against `profiles.name`. Gift delete now goes through the API. The devices card is gone.
 - Login collects gender and age, then ignores them. `LoginForm` takes `nextPath` and never uses it.
 - `AuthRedirectGate` reloads `/gifts` for logged-out people.
 - `lib/limits.ts` (`MAX_FREE_GIFTS = 3`) disagrees with the enforced limit of 6.
@@ -194,20 +218,22 @@ hardcoded in `lib/supabase.ts`, then removed the same day.
 | `0ef6fc0` | 2025-12-28 | `lib/supabase.ts` | Removes the hardcoding and goes back to `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The deletion is still in history. |
 
 This is the client publishable key, the same class as the anon key. It is not
-a service-role key. Publishable keys are meant to be public only when Row Level
-Security is on. It is recoverable from this public history. Rotating it does
-nothing useful if the replacement is still shipped as `NEXT_PUBLIC_*` and RLS
-is off. Confirm whether the live anon key is this same value, then fix RLS
-(next section) before deciding to rotate.
+a service-role key. It is recoverable from this public history. The live export
+shows RLS enabled on every public table, so the key being public is the normal
+Supabase setup. The hole is the anon dev-list policies, which the security
+migration drops. Rotating the publishable key does nothing useful while the
+replacement is still shipped as `NEXT_PUBLIC_*`.
 
 The Amazon associate tag `morganjayne-20` is in the explore pages on purpose.
 It is not a secret.
 
 ### Auth and RLS gaps
 
-RLS cannot be audited from this repo. There are zero policies in git. Most
-server code uses the service role, which bypasses RLS. The gaps below are in
-the application, independent of whatever the dashboard currently has.
+RLS for the live database is now in `supabase/migrations` (step 3). It was
+exported on 2026-11-29: every public table has RLS on, and none use `FORCE ROW
+LEVEL SECURITY`. Most server code uses the service role, which bypasses RLS.
+The gaps below are in the application, independent of whatever the dashboard
+currently has. The SQL in step 3 has not been applied yet.
 
 1. **`/api/link-preview` was an unauthenticated open fetch.** It GETed any `http(s)` URL the caller supplied and returned Open Graph tags. Nothing in the UI used it. **Shipped:** route and `LinkPreviewGrid` deleted.
 2. **`/api/debug/auth-redirect` was unauthenticated and live.** It returned the configured app URL and whether it matched the expected custom domain. Confirmed 200 on the Vercel host during this review. **Shipped:** route deleted.
@@ -215,7 +241,7 @@ the application, independent of whatever the dashboard currently has.
 4. **`/api/share` did not check list ownership.** Any logged-in user who could guess or reuse a `list_id` and `season_id` could rotate that list's share token. The share page then shows gift titles. **Shipped:** the route loads the caller's list with `getOrCreateCurrentList`, ignores `list_id` from the body, and only shares a season on that list.
 5. **Service-role server actions trusted ids from the form.** `reopenRecipient` did not check the list at all. `wrapUpSeason`, `reopenSeason`, and `updateRecipientDetails` checked that the season was on the submitted list, not that the list belonged to the caller. Settings' reopen action does check ownership. **Shipped:** those four actions, plus `markRecipientWrappedUp`, ignore the submitted `list_id` and write only when the season is on the caller's list.
 6. **`/billing/success` wrote Pro from `session_id` onto the cookie user.** It did not require `client_reference_id` to match, and it did not require `payment_status` paid. The webhook could also mark Pro `active` when the Checkout session had no subscription. **Shipped:** both grant Pro only when the session is a completed subscription checkout, `client_reference_id` is that user, payment status is `paid` or `no_payment_required` (trials and $0 checkouts), and the subscription status is `active` or `trialing`. `past_due` on later subscription events is unchanged (item 10).
-7. **Browser writes assume RLS.** Deleting a gift, renaming the profile, and revoking a device use the anon client. If those tables were created without RLS, the public anon key is enough to read and write them. Export the policies and move deletes behind the same list check as `PATCH /api/gifts/[giftId]`.
+7. **Browser writes assume RLS. Shipped in the app; the SQL still has to be applied.** Gift delete is `DELETE /api/gifts/[giftId]` and checks the caller's list. Device revoke is removed with the devices card (`user_devices` is not in the live database). Profile rename still uses the anon client and updates only `name`. The security migration revokes client `UPDATE` on `is_pro`, `tier`, `pro_expires_at`, `subscription_status`, `current_period_end`, `stripe_customer_id`, and `stripe_subscription_id`, and drops the anon dev-list policies. Until that migration is applied, a signed-in user can still write those columns through the Data API.
 8. **`/api/explore` is unauthenticated** and reads `gift_stats` with the service role. Low impact if that table is only aggregate titles. Still do not leave a service-role route public without a reason.
 9. **Account delete is incomplete**, so a "deleted" user can leave gift rows and a live Stripe subscription behind.
 10. **Failed invoices keep Pro.** `invoice.payment_failed` sets `subscription_status` to `past_due` and `is_pro` to true. `isPro()` treats `past_due` as paid. Decide if that grace is intentional.
@@ -232,11 +258,17 @@ auth and data bugs.
 
 1. **Remove the open routes. Shipped.** Deleted `/api/link-preview`, `LinkPreviewGrid`, `/api/debug/auth-redirect`, and `/api/debug/subscription`. Removed the hardcoded email Debug link on `/gifts`. Nothing in the UI called the link-preview route.
 2. **Check ownership on every service-role write. Shipped.** `/api/share` and the gifts-page server actions (`reopenRecipient`, `wrapUpSeason`, `reopenSeason`, `updateRecipientDetails`, and `markRecipientWrappedUp`) load the caller's list via `getOrCreateCurrentList` and ignore any other `list_id`. They write only when the season is on that list. On `/billing/success` and in `checkout.session.completed`, Pro is set only when `client_reference_id` is that user and the subscription status is `active` or `trialing`. Other service-role writes already scoped to the signed-in user (gift create and edit, season budget and goal date, settings reopen, billing checkout and portal, billing sync, account delete). Billing sync is still the repair button and still matches Stripe by that user's own email.
-3. **Commit the database.** Export the live tables, the `increment_gift_stat` function, and the RLS policies into `supabase/migrations`. Turn RLS on for every table the browser can touch. Move gift delete to an API route that checks `list_id`, same as edit. Until that export exists, do not assume the historical publishable key is harmless.
-4. **Keep one Stripe path.** Delete `/api/stripe/checkout` and `/api/stripe/portal` so `STRIPE_PRICE_ID_YEARLY` cannot drift from `STRIPE_PRICE_ID`. Confirm `stripe_events` and `billing_events` exist (part of step 3) so the webhook is not failing closed. Stop the settings route from logging Stripe ids. In the Stripe dashboard, point the webhook at `/api/stripe/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`.
+3. **Commit the database. Shipped in git; not applied to the live database.** Two new migrations, plus the existing goal-date file. Apply them by hand, in this order, on project `ktytdcsnobuitlailuno`. The live migration history was empty, so the Supabase CLI would try to run all three.
+
+   1. `supabase/migrations/20250101_baseline_live_schema.sql` — records the live schema (9 tables, constraints, indexes, RLS enabled, all 44 policies, `handle_new_user`, `set_updated_at`, `increment_gift_stat`, and `on_auth_user_created`). **No-op on the live database**, because all nine tables already exist. It does not rewrite policies or rows. If only some of the nine tables exist, it aborts instead of creating the rest.
+   2. `supabase/migrations/20250102_add_goal_date_to_seasons.sql` — `ADD COLUMN IF NOT EXISTS` for `goal_date` and `goal_date_set_at`. **No-op on the live database**; those columns are already there, and the baseline creates them on an empty database.
+   3. `supabase/migrations/20261129_close_profile_and_rls_holes.sql` — **this is the one that changes live data definitions.** It drops every `*_anon_dev_single` policy (anon key could read and change list `bcea95cb-892c-45d7-971c-8fb9be5d5137`). It revokes client `INSERT`/`UPDATE` on `profiles` and grants `INSERT (id, email, name)` and `UPDATE (name)` back, so the settings name save keeps working and only the service role can write `is_pro`, `tier`, subscription, and Stripe columns. It replaces overlapping `owner_id` and `user_id` policies with one policy per action whose predicate is the OR of the old ones (seasons update stays `owner_id` only, because that was the only non-anon update policy). It sets `handle_new_user` to `search_path = ''` and revokes `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`. It adds nullable `profiles.name` and `profiles.email` (the export did not have them; settings already uses them) and non-unique indexes on `gift_lists.owner_id`, `gift_lists.user_id`, and `gifts.list_id`.
+
+   Risks of file 3: logged-out use of that one dev list stops working (the app does not reference the id). A client upsert that sets `is_pro` starts failing; settings now inserts `id` and `email` only, and checkout, the webhook, billing sync, and `/billing/success` use the service role. `handle_new_user` should still fire for new signups (trigger execution does not need `EXECUTE`); the next new account is the check. Adding `name` and `email` does not rewrite existing rows (they stay null; the screen already falls back to the auth email). The new indexes take a brief lock on small tables. Missing foreign keys were left off because an orphan row would make the `ALTER` fail, and the row data was not exported. `user_devices` was not created. GraphQL still lists the tables the anon and authenticated roles can `SELECT`. Leaked-password protection is a dashboard setting, not SQL. Do not re-run the baseline after dropping `public.profiles`; that file would recreate the old policies, including the anon dev-list ones.
+4. **Keep one Stripe path.** Delete `/api/stripe/checkout` and `/api/stripe/portal` so `STRIPE_PRICE_ID_YEARLY` cannot drift from `STRIPE_PRICE_ID`. `stripe_events` and `billing_events` both exist in the live database (step 3), empty, with `deny_all` and service-role grants. Stop the settings route from logging Stripe ids. In the Stripe dashboard, point the webhook at `/api/stripe/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`.
 5. **Fix sign-in before any more auth patches.** Store the Supabase session with `@supabase/ssr` cookies instead of copying a short-lived access token into a 30-day cookie. Drop gender and age from the login form until something saves them. Put a safe `next` on `emailRedirectTo` (the server allowlist is only `/` and `/gifts`; keep it that tight). Send logged-out `/gifts` to `/login` instead of reloading itself.
 6. **Delete dead code in one pass.** `SyncTrackingButton`, `ShareScreenshotButton`, `/api/share/create`, `/api/share/recipient`, `/api/amazon/products`, `/api/gifts/[giftId]/done`, unused `openStripeCheckout`, and `lib/limits.ts`. Either render `RecipientDetailsSheet` or delete it and the unused `updateRecipientDetails` action. Fix Explore "save" only if trending is still a goal; otherwise hide the button. Trending stays empty until a real "done" action writes `gift_stats` with the columns the gifts table actually has.
-7. **Finish account deletion.** In `/api/account/delete`, cancel the Stripe subscription when there is one, then delete that user's shares, gifts, wrapups, seasons, list, and profile, then the auth user. Either implement device registration or remove the devices card so it does not imply a limit the app never enforces.
+7. **Finish account deletion.** In `/api/account/delete`, cancel the Stripe subscription when there is one, then delete that user's shares, gifts, wrapups, seasons, list, and profile, then the auth user. The devices card is already gone (step 3); `user_devices` does not exist.
 8. **Upgrade Next.js off 16.1.0.** Audit's stated fix is 16.4.6. Do it in its own PR and re-run `tsc` and `next build`. The app uses Server Actions, so the Server Action advisories apply.
 9. **Add CI for what already passes.** A workflow that runs `npm ci`, `tsc --noEmit`, and `next build` with placeholder Supabase env vars. Leave lint non-blocking until `no-explicit-any` is turned down to a warning or cleaned up. A 160-error lint job will only teach people to ignore CI.
 10. **Replace the boilerplate README.** Document the env names above, `npm run dev`, and the two hosts. Turn `productionBrowserSourceMaps` off once the cookie bug in step 5 is fixed and production stack traces are no longer the debugging tool. Pick one canonical host and make Supabase auth redirects and Stripe return URLs match it.
@@ -247,4 +279,5 @@ After those, the product work that was started and never finished is: a real tre
 
 - `git log` / full-history secret scan of all 146 commits (kinds and commits only; no values printed).
 - `npm ci`, `npx tsc --noEmit`, `npm run lint`, `npm audit`, `npm run build` with and without placeholder env.
-- `GET https://gifter-applocal.vercel.app/` (307) and `GET /api/debug/auth-redirect` (200). No logged-in click-through. Stripe and Supabase were not called with real credentials, so webhook delivery and live RLS are unverified. Step 3 is how to close that.
+- `GET https://gifter-applocal.vercel.app/` (307) and `GET /api/debug/auth-redirect` (200). No logged-in click-through. Stripe and Supabase were not called with real credentials, so webhook delivery is unverified.
+- Step 3: the three migration files were applied on a local Postgres 16 with a stub `auth.users` (empty database, second baseline run, then the security migration, then the baseline again). The second and third baseline runs skipped. Signup still inserted a profile after `EXECUTE` was revoked. An authenticated role could update `name` and could not update `is_pro` or Stripe columns; the service role could. `npx tsc --noEmit` and `npm run build` with placeholder Supabase env passed. The SQL has not been applied to the live project.

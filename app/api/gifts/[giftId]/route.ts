@@ -115,3 +115,46 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: err?.message ?? "Server error" }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest, ctx: Ctx) {
+  try {
+    const { giftId: rawGiftId } = await ctx.params;
+    const giftId = String(rawGiftId || "").trim();
+
+    if (!isUuid(giftId)) {
+      return NextResponse.json({ error: "Invalid giftId" }, { status: 400 });
+    }
+
+    const token = getAccessToken(req);
+    if (!token) {
+      return NextResponse.json({ error: "Missing auth token" }, { status: 401 });
+    }
+
+    const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
+    if (userErr || !userData?.user) {
+      return NextResponse.json({ error: "Invalid auth token" }, { status: 401 });
+    }
+
+    const currentList = await getOrCreateCurrentList(userData.user.id);
+
+    const { data: gift, error } = await supabaseAdmin
+      .from("gifts")
+      .delete()
+      .eq("id", giftId)
+      .eq("list_id", currentList.id)
+      .select("id")
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: { message: error.message } }, { status: 400 });
+    }
+
+    if (!gift) {
+      return NextResponse.json({ error: "Gift not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true, id: gift.id });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message ?? "Server error" }, { status: 500 });
+  }
+}

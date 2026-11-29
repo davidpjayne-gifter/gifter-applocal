@@ -21,15 +21,6 @@ export async function POST(req: NextRequest) {
 
     const userId = userData.user.id;
 
-    const { error: devicesError } = await supabaseAdmin
-      .from("user_devices")
-      .delete()
-      .eq("user_id", userId);
-
-    if (devicesError) {
-      return NextResponse.json({ error: "Failed to delete devices" }, { status: 500 });
-    }
-
     const { error: profileError } = await supabaseAdmin
       .from("profiles")
       .delete()
