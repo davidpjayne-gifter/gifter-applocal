@@ -18,7 +18,6 @@ export async function GET(req: Request) {
       isPro: false,
       source,
       profile: null,
-      devices: [],
       pastSeasons: [],
     });
 
@@ -152,22 +151,22 @@ export async function GET(req: Request) {
     if (!profile) {
       let insertErr: { message?: string } | null = null;
       {
-        const { error } = await dataClient.from("profiles").upsert({
+        // Insert only columns the signed-in role may write. Pro and Stripe
+        // columns are service-role only; a missing row gets the column defaults.
+        const { error } = await dataClient.from("profiles").insert({
           id: userId,
           email: userEmail ?? null,
-          is_pro: false,
-          subscription_status: "free",
         });
         insertErr = error;
       }
 
       if (insertErr) {
-        console.error("[api/settings] profile upsert failed", insertErr.message);
+        console.error("[api/settings] profile insert failed", insertErr.message);
         profile = null;
       }
 
       if (insertErr) {
-        console.error("[api/settings] profile upsert failed after fallback", insertErr.message);
+        console.error("[api/settings] profile insert failed after fallback", insertErr.message);
         profile = null;
       }
 
@@ -197,31 +196,6 @@ export async function GET(req: Request) {
       stripe_customer_id: profile?.stripe_customer_id ?? null,
       stripe_subscription_id: profile?.stripe_subscription_id ?? null,
     });
-
-    let deviceData: any[] = [];
-    let deviceErr: { message?: string } | null = null;
-    {
-      const { data, error } = await dataClient
-        .from("user_devices")
-        .select("id,user_id,device_label,last_seen_at,created_at")
-        .eq("user_id", userId)
-        .order("last_seen_at", { ascending: false });
-      deviceData = data ?? [];
-      deviceErr = error;
-    }
-
-    if (deviceErr) {
-      console.error("[api/settings] device load failed", deviceErr.message);
-      deviceData = [];
-      deviceErr = null;
-    }
-
-    if (deviceErr) {
-      console.error(
-        "[api/settings] device load failed after fallback",
-        (deviceErr as Error)?.message ?? deviceErr
-      );
-    }
 
     let seasonData: any[] = [];
     let seasonErr: { message?: string } | null = null;
@@ -321,7 +295,6 @@ export async function GET(req: Request) {
       isPro,
       source: "db",
       profile,
-      devices: deviceData ?? [],
       pastSeasons,
       debug,
     });

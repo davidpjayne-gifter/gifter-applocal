@@ -18,14 +18,6 @@ type Profile = {
   stripe_subscription_id: string | null;
 };
 
-type Device = {
-  id: string;
-  user_id: string;
-  device_label: string | null;
-  last_seen_at: string | null;
-  created_at: string | null;
-};
-
 type Season = {
   id: string;
   name: string;
@@ -92,7 +84,6 @@ export default async function SettingsPage() {
   const token = await getAccessTokenFromCookies();
 
   let profile: Profile | null = null;
-  let devices: Device[] = [];
   let pastSeasons: Season[] = [];
   let listId = "";
 
@@ -127,14 +118,6 @@ export default async function SettingsPage() {
             stripe_customer_id: null,
             stripe_subscription_id: null,
           };
-
-      const { data: deviceData } = await supabaseAdmin
-        .from("user_devices")
-        .select("id,user_id,device_label,last_seen_at,created_at")
-        .eq("user_id", userId)
-        .order("last_seen_at", { ascending: false });
-
-      devices = deviceData ?? [];
 
       const { data: seasonData } = await supabaseAdmin
         .from("seasons")
@@ -189,7 +172,6 @@ export default async function SettingsPage() {
   return (
     <SettingsClient
       initialProfile={profile}
-      initialDevices={devices}
       initialPastSeasons={pastSeasons}
       listId={listId}
       onReopenSeason={reopenSeason}

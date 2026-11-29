@@ -22,14 +22,6 @@ type Profile = {
   stripe_subscription_id: string | null;
 };
 
-type Device = {
-  id: string;
-  user_id: string;
-  device_label: string | null;
-  last_seen_at: string | null;
-  created_at: string | null;
-};
-
 type Season = {
   id: string;
   name: string;
@@ -44,13 +36,10 @@ type Season = {
 
 type Props = {
   initialProfile: Profile | null;
-  initialDevices: Device[];
   initialPastSeasons: Season[];
   listId: string;
   onReopenSeason: (formData: FormData) => void;
 };
-
-const DEVICE_LIMIT = 2;
 
 function formatDate(value?: string | null) {
   if (!value) return "—";
@@ -63,16 +52,8 @@ function formatDate(value?: string | null) {
   });
 }
 
-function formatDateTime(value?: string | null) {
-  if (!value) return "Never";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Never";
-  return date.toLocaleString();
-}
-
 export default function SettingsClient({
   initialProfile,
-  initialDevices,
   initialPastSeasons,
   listId,
   onReopenSeason,
@@ -80,7 +61,6 @@ export default function SettingsClient({
   const router = useRouter();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
-  const [devices, setDevices] = useState<Device[]>(initialDevices);
   const [pastSeasons] = useState<Season[]>(initialPastSeasons);
   const [name, setName] = useState(initialProfile?.name ?? "");
   const [initialLoading, setInitialLoading] = useState(!initialProfile);
@@ -89,7 +69,6 @@ export default function SettingsClient({
   const [accountLoading, setAccountLoading] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
-  const [deviceLoadingId, setDeviceLoadingId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [accountError, setAccountError] = useState("");
@@ -97,7 +76,6 @@ export default function SettingsClient({
   const [dangerError, setDangerError] = useState("");
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [revokeTarget, setRevokeTarget] = useState<Device | null>(null);
 
   const isPro = useMemo(() => {
     if (!profile) return false;
@@ -153,7 +131,6 @@ export default function SettingsClient({
       }
 
       setProfile((result.json as any).profile);
-      setDevices((result.json as any).devices ?? []);
       setName((result.json as any).profile.name ?? "");
       setCheckedSession(true);
       setInitialLoading(false);
@@ -264,22 +241,6 @@ export default function SettingsClient({
     }
   }
 
-  async function handleRevokeDevice(deviceId: string) {
-    setDeviceLoadingId(deviceId);
-
-    const { error } = await supabase.from("user_devices").delete().eq("id", deviceId);
-
-    if (error) {
-      setDeviceLoadingId(null);
-      toast.error(error.message || "Unable to revoke device.");
-      return;
-    }
-
-    setDevices((prev) => prev.filter((device) => device.id !== deviceId));
-    setDeviceLoadingId(null);
-    toast.success("Device revoked.");
-  }
-
   async function handleSignOut() {
     setDangerError("");
     await supabase.auth.signOut();
@@ -384,7 +345,7 @@ export default function SettingsClient({
       </Link>
       <h1 className="mt-4 text-2xl font-black text-slate-900 dark:text-slate-100">Settings</h1>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        Manage your account, billing, and devices.
+        Manage your account and billing.
       </p>
 
       <div className="mt-8 grid gap-6">
@@ -504,54 +465,6 @@ export default function SettingsClient({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Devices</h2>
-            <span className="text-xs font-semibold text-slate-600">
-              {devices.length}/{DEVICE_LIMIT}
-            </span>
-          </div>
-
-          <p className="mt-2 text-sm text-slate-600">
-            Active devices (2 max).
-          </p>
-
-          <div className="mt-4 divide-y divide-slate-200 dark:divide-zinc-800">
-            {devices.length === 0 && (
-              <div className="py-3 text-sm text-slate-500">No devices found.</div>
-            )}
-
-            {devices.map((device) => (
-              <div key={device.id} className="flex items-center justify-between py-3">
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    {device.device_label || "Unknown device"}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    Last seen: {formatDateTime(device.last_seen_at || device.created_at)}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setRevokeTarget(device)}
-                  disabled={deviceLoadingId === device.id}
-                  className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:border-slate-300 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-zinc-800 dark:hover:border-zinc-700"
-                >
-                  {deviceLoadingId === device.id ? "Revoking..." : "Revoke"}
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {devices.length >= DEVICE_LIMIT && (
-            <div className="mt-3 text-xs text-slate-500">
-              You have reached the device limit. Revoke one to add another.
-            </div>
-          )}
-
-        </section>
-
         <section
           id="past-seasons"
           className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800"
@@ -631,34 +544,13 @@ export default function SettingsClient({
       <ConfirmDialog
         open={confirmDeleteOpen}
         title="Delete your account?"
-        description="This permanently deletes your profile, devices, and access. This action can’t be undone."
+        description="This permanently deletes your profile and access. This action can’t be undone."
         confirmText="Delete account"
         cancelText="Cancel"
         variant="danger"
         loading={deleteLoading}
         onCancel={() => setConfirmDeleteOpen(false)}
         onConfirm={handleDeleteAccount}
-      />
-
-      <ConfirmDialog
-        open={Boolean(revokeTarget)}
-        title="Revoke device?"
-        description={
-          revokeTarget
-            ? `Remove access for ${revokeTarget.device_label || "this device"}?`
-            : undefined
-        }
-        confirmText="Revoke"
-        cancelText="Cancel"
-        variant="danger"
-        loading={Boolean(revokeTarget && deviceLoadingId === revokeTarget.id)}
-        onCancel={() => setRevokeTarget(null)}
-        onConfirm={() => {
-          if (revokeTarget) {
-            handleRevokeDevice(revokeTarget.id);
-            setRevokeTarget(null);
-          }
-        }}
       />
     </div>
   );
