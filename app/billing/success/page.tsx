@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type Stripe from "stripe";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, subscriptionPeriodEndIso } from "@/lib/stripe";
 
 function isProStatus(status: string | null | undefined) {
   return status === "active" || status === "trialing";
@@ -113,8 +113,7 @@ export default async function BillingSuccessPage(props: {
 
     const stripeCustomerId =
       typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
-    const cpe = (subscription as any).current_period_end;
-    const currentPeriodEnd = typeof cpe === "number" ? new Date(cpe * 1000).toISOString() : null;
+    const currentPeriodEnd = subscriptionPeriodEndIso(subscription);
 
     const { error } = await supabaseAdmin
       .from("profiles")

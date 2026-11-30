@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, subscriptionPeriodEndIso } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
@@ -213,11 +213,7 @@ export async function POST(req: NextRequest) {
   const best = pickBestSubscription(subscriptions.data);
   const subscriptionStatus = best?.status ?? null;
   const isPro = isPaidStatus(subscriptionStatus);
-  const bestAny = best as unknown as { current_period_end?: number | null };
-  const currentPeriodEnd =
-    typeof bestAny?.current_period_end === "number"
-      ? new Date(bestAny.current_period_end * 1000).toISOString()
-      : null;
+  const currentPeriodEnd = best ? subscriptionPeriodEndIso(best) : null;
 
   const { error: updateError } = await supabaseAdmin
     .from("profiles")

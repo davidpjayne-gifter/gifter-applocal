@@ -106,34 +106,23 @@ export async function GET(req: Request) {
 
     const profileSelect =
       "id,email,name,is_pro,subscription_status,current_period_end,stripe_customer_id,stripe_subscription_id";
-    let profileData = null;
-    let profileErr: { message?: string } | null = null;
-    {
-      const { data, error } = await dataClient
-        .from("profiles")
-        .select(profileSelect)
-        .eq("id", userId)
-        .maybeSingle();
-      profileData = data;
-      profileErr = error;
-    }
+    const { data: loadedProfile, error: profileErr } = await dataClient
+      .from("profiles")
+      .select(profileSelect)
+      .eq("id", userId)
+      .maybeSingle();
 
     if (profileErr) {
       console.error("[api/settings] profile load failed", profileErr.message);
-      profileData = null;
     }
 
-    if (profileErr) {
-      console.error("[api/settings] profile load failed after fallback", profileErr.message);
-      profileData = null;
-    }
-
-    let profile = profileData
-      ? {
-          ...profileData,
-          email: profileData.email ?? userEmail ?? null,
-        }
-      : null;
+    let profile =
+      !profileErr && loadedProfile
+        ? {
+            ...loadedProfile,
+            email: loadedProfile.email ?? userEmail ?? null,
+          }
+        : null;
 
     if (!profile && entitlementsProfile) {
       profile = {
@@ -149,25 +138,15 @@ export async function GET(req: Request) {
     }
 
     if (!profile) {
-      let insertErr: { message?: string } | null = null;
-      {
-        // Insert only columns the signed-in role may write. Pro and Stripe
-        // columns are service-role only; a missing row gets the column defaults.
-        const { error } = await dataClient.from("profiles").insert({
-          id: userId,
-          email: userEmail ?? null,
-        });
-        insertErr = error;
-      }
+      // Insert only columns the signed-in role may write. Pro and Stripe
+      // columns are service-role only; a missing row gets the column defaults.
+      const { error: insertErr } = await dataClient.from("profiles").insert({
+        id: userId,
+        email: userEmail ?? null,
+      });
 
       if (insertErr) {
         console.error("[api/settings] profile insert failed", insertErr.message);
-        profile = null;
-      }
-
-      if (insertErr) {
-        console.error("[api/settings] profile insert failed after fallback", insertErr.message);
-        profile = null;
       }
 
       const { data: refreshed, error: refreshErr } = await dataClient
@@ -188,14 +167,14 @@ export async function GET(req: Request) {
       }
     }
 
-    console.log("[api/settings][debug]", {
-      userId,
-      is_pro: profile?.is_pro ?? null,
-      subscription_status: profile?.subscription_status ?? null,
-      current_period_end: profile?.current_period_end ?? null,
-      stripe_customer_id: profile?.stripe_customer_id ?? null,
-      stripe_subscription_id: profile?.stripe_subscription_id ?? null,
-    });
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[api/settings][debug]", {
+        userId,
+        is_pro: profile?.is_pro ?? null,
+        subscription_status: profile?.subscription_status ?? null,
+        current_period_end: profile?.current_period_end ?? null,
+      });
+    }
 
     let seasonData: any[] = [];
     let seasonErr: { message?: string } | null = null;
@@ -211,14 +190,9 @@ export async function GET(req: Request) {
       seasonErr = error;
     }
 
-    if (seasonErr && list?.id) {
+    if (seasonErr) {
       console.error("[api/settings] past seasons load failed", seasonErr.message);
       seasonData = [];
-      seasonErr = null;
-    }
-
-    if (seasonErr) {
-      console.error("[api/settings] past seasons load failed after fallback", seasonErr.message);
     }
 
     const wrappedSeasons = seasonData ?? [];
