@@ -1,8 +1,9 @@
 # GIFTer roadmap
 
 Reviewed 2026-11-29 against commit `11f3050` (2026-01-17), the tip of `main`
-at the time of the review. This file is a snapshot of the repo and a short live
-check of https://gifter-applocal.vercel.app. Update it as each item below ships.
+at the time of the review. Updated 2026-11-30 for step 4. This file is a
+snapshot of the repo and a short live check of https://gifter-applocal.vercel.app.
+Update it as each item below ships.
 
 ## Shipped
 
@@ -11,7 +12,8 @@ check of https://gifter-applocal.vercel.app. Update it as each item below ships.
   caller-supplied `list_id`. Pro from Checkout is granted only for a completed
   subscription checkout whose `client_reference_id` is that user and whose
   subscription status is `active` or `trialing`. Details are on steps 1 and 2
-  below. Auth cookies and the second Stripe path are unchanged.
+  below. Auth cookies are unchanged. The second Stripe path was removed in
+  step 4.
 - **Step 3 (database in git).** `supabase/migrations/20250101_baseline_live_schema.sql`
   records the live public schema and does nothing when those nine tables
   already exist. `20261129_close_profile_and_rls_holes.sql` drops the anon
@@ -22,6 +24,12 @@ check of https://gifter-applocal.vercel.app. Update it as each item below ships.
   The devices card is gone: `user_devices` is not in the live database.
   Apply order and risks are on step 3 below. The migrations have not been
   applied to the live database.
+- **Step 4 (one Stripe path).** Deleted `/api/stripe/checkout` and
+  `/api/stripe/portal`. Checkout and the portal are only `/api/billing/*`
+  (`STRIPE_PRICE_ID`). `/api/settings` no longer logs Stripe customer or
+  subscription ids. The webhook handles the five events in step 4, dedupes on
+  `stripe_events`, and turns Pro off on cancellation and expiration. `past_due`
+  still counts as Pro. The pricing UI's $9/year matches the only live price.
 
 History runs from `e91362a` (2025-12-22, "Initial gift tracker with Supabase
 integration") through 146 commits on `main` only. There is no Lovable project
@@ -45,8 +53,8 @@ list.
 | Home | Complete enough | Signed-out visitors are redirected to `/login`. Signed-in visitors see season summaries from `/api/gifts/summary`. |
 | Seasons, gifts, budget, goal date, wrap-up | Mostly complete | Create season, add gift, edit gift, mark wrapped / arrived / in transit, budget pill, goal date, wrap or reopen a person or a whole season. Add and edit go through API routes that check the caller's list. |
 | Free vs Pro limits | Partial | Enforced only when creating a gift: 2 people and 6 gifts per season (`lib/entitlements.ts`). `past_due` still counts as Pro. A stale `lib/limits.ts` says 3 gifts and is unused. Deletes do not go through this check. |
-| Pro checkout and portal | Partial, two copies | The UI calls `/api/billing/checkout` (`STRIPE_PRICE_ID`) and `/api/billing/portal`. A second pair, `/api/stripe/checkout` and `/api/stripe/portal`, uses `STRIPE_PRICE_ID_YEARLY` and a success URL (`/upgrade/success`) that does not exist. Nothing in the UI calls the second pair. |
-| Stripe webhook | Written, not proven | `/api/stripe/webhook` verifies the signature, dedupes on `stripe_events`, and updates `profiles`. Both `stripe_events` and `billing_events` exist in the live database and are in the baseline migration (step 3); a missing table would still make every event return 500. `checkout.session.completed` and `/billing/success` grant Pro only for a completed subscription checkout whose `client_reference_id` is that user and whose subscription is `active` or `trialing` (step 2). Later subscription events still treat `past_due` as Pro. |
+| Pro checkout and portal | One path | The UI calls `/api/billing/checkout` (`STRIPE_PRICE_ID`) and `/api/billing/portal`. The unused `/api/stripe/checkout` and `/api/stripe/portal` pair is gone (step 4), so nothing reads `STRIPE_PRICE_ID_YEARLY`. |
+| Stripe webhook | Handles five events; live delivery not sent | `/api/stripe/webhook` verifies the signature, dedupes on `stripe_events.event_id`, and records `billing_events` (`stripe_event_id` unique). A duplicate returns 200. A failed profile write returns 500 and leaves the event unmarked so Stripe retries. `checkout.session.completed` grants Pro only for a completed subscription checkout whose `client_reference_id` is that user and whose subscription is `active` or `trialing`. Subscription created, updated, and deleted turn Pro off for `canceled`, `unpaid`, `incomplete`, `incomplete_expired`, and `paused`, and when the subscription is deleted. Pro stays on if another subscription for that customer is still `active`, `trialing`, or `past_due`. `invoice.payment_failed` still sets `past_due` and `is_pro` true, except when the profile is already `canceled` or `incomplete_expired`. |
 | Share a person or a list | Partial | The button on `/gifts` posts to `/api/share`, stores a `gift_shares` row, and `/share/[token]` shows gift titles to anyone with the link. The route uses the caller's own list and only a season on that list (step 2). |
 | Explore categories (For Him / Her / Them / Home) | Complete as a static catalog | Hardcoded Amazon links (`amzn.to` and `tag=morganjayne-20`) with an affiliate disclosure. This is the affiliate fallback, and it does not call Amazon's API. |
 | Explore trending and Popular | Stub | `/explore` reads `gift_stats`. The only writer is `/api/gifts/[giftId]/done`, which no UI calls and which updates columns (`status`, `done_at`, `price`, `category`) the rest of the app does not use. Saving a trending gift omits the recipient, so `/api/gifts` rejects it. `/explore/popular` is copy that says Pro tools are "on the way." |
@@ -55,7 +63,7 @@ list.
 | Devices | Removed | The live database has no `user_devices` table. The settings card, revoke button, and the account-delete query against that table are gone. |
 | Account delete | Partial | Deletes `profiles` and the auth user. Does not delete gifts, seasons, lists, or shares, and does not cancel Stripe. |
 | Recipient gender / age | Dead UI | The gifts page can display `gender` and `age_range` from `recipient_wrapups`. The editor (`RecipientDetailsSheet`) and the server action that writes them are unused. |
-| Pricing and upgrade pages | Complete enough | Both start `/api/billing/checkout`. Price shown in the UI is $9/year. The charged amount is whatever `STRIPE_PRICE_ID` points at. |
+| Pricing and upgrade pages | Matches the live price | Both start `/api/billing/checkout`. The UI says $9/year (`/pricing` and `/upgrade`). On 2026-11-30 the live account had one product, GIFTer Pro, and one price: $9 USD, billed yearly (`price_1Sk77oRvsbQzlsnqdze9czQq`). Checkout charges `STRIPE_PRICE_ID`, which has to be that price. |
 
 Logged-out `/gifts` renders "logging you in" and `AuthRedirectGate`, which after
 700ms navigates to `/gifts` again even when there is no session. A separate
@@ -123,7 +131,7 @@ UI: `/`, `/login`, `/auth/callback`, `/gifts`, `/settings`, `/pricing`, `/upgrad
 
 API that the UI actually calls: `/api/auth/session`, `/api/gifts`, `/api/gifts/[giftId]`, `/api/gifts/summary`, `/api/seasons/new`, `/api/seasons/[seasonId]/budget`, `/api/seasons/[seasonId]/goal-date`, `/api/share`, `/api/billing/checkout`, `/api/billing/portal`, `/api/billing/sync`, `/api/settings`, `/api/account/delete`, `/api/stripe/webhook`.
 
-Present and unused or unfinished: `/api/stripe/checkout`, `/api/stripe/portal`, `/api/share/create`, `/api/share/recipient`, `/api/gifts/[giftId]/done`, `/api/explore`, `/api/amazon/products`. `/api/explore` is fetched by the explore page, but the page has no working writer, so it is an empty state in practice. Removed in step 1: `/api/link-preview`, `/api/debug/auth-redirect`, `/api/debug/subscription`.
+Present and unused or unfinished: `/api/share/create`, `/api/share/recipient`, `/api/gifts/[giftId]/done`, `/api/explore`, `/api/amazon/products`. `/api/explore` is fetched by the explore page, but the page has no working writer, so it is an empty state in practice. Removed in step 1: `/api/link-preview`, `/api/debug/auth-redirect`, `/api/debug/subscription`. Removed in step 4: `/api/stripe/checkout`, `/api/stripe/portal`.
 
 ### Env var names
 
@@ -135,14 +143,14 @@ Required for the core app:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `STRIPE_SECRET_KEY`
-- `STRIPE_PRICE_ID` (the price the live checkout uses)
+- `STRIPE_PRICE_ID` (the price checkout charges; the only live price is `price_1Sk77oRvsbQzlsnqdze9czQq`, $9 USD yearly)
 - `STRIPE_WEBHOOK_SECRET`
 - `NEXT_PUBLIC_APP_URL`
 
 Also read, not all of them needed:
 
 - `APP_URL` (was only read by the removed debug route; nothing reads it now)
-- `STRIPE_PRICE_ID_YEARLY` (only the unused `/api/stripe/checkout`)
+- `STRIPE_PRICE_ID_YEARLY` (nothing reads this after step 4; remove it from Vercel)
 - `AMAZON_PAAPI_ACCESS_KEY`, `AMAZON_PAAPI_SECRET_KEY`, `AMAZON_PARTNER_TAG`, `AMAZON_PARTNER_TYPE`, `AMAZON_MARKETPLACE` (only the unused PA-API route)
 - `VERCEL_ENV`, `NODE_ENV`
 
@@ -160,6 +168,12 @@ Two hosts show up. Metadata and `README_DEV.md` use
 307 for `/` (the signed-out redirect) with the GIFTer title, and
 `/api/debug/auth-redirect` returned 200 with `is_expected_domain: true`, so
 production `NEXT_PUBLIC_APP_URL` is the custom domain. `APP_URL` is unset there.
+The canonical production host in code is `https://gifter.skeletonkeysolution.com`
+(`metadataBase` and the Open Graph URL in `app/layout.tsx`, and `README_DEV.md`).
+On 2026-11-30 a live webhook endpoint already pointed at
+`https://gifter.skeletonkeysolution.com/api/stripe/webhook`. Its `api_version`
+was unset, so Stripe renders events in the account's default API version. The
+handler reads both that shape and `2025-12-15.clover` (the version in `lib/stripe.ts`).
 
 `README.md` is still the create-next-app boilerplate. `README_DEV.md` is the
 only real note: gift creates must go through `createGift()`, and it names the
@@ -181,15 +195,15 @@ There are no tests and no CI workflow.
 
 ### Bugs and leftovers worth knowing
 
-- Two Stripe checkout implementations and two price env vars. Only `/api/billing/*` is wired to the buttons.
-- Webhook handler exists and is not a stub. Checkout completion no longer grants Pro without an `active` or `trialing` subscription, and the success page no longer attaches a session to a different user (step 2). `past_due` still counts as Pro on later subscription events.
+- Checkout and the portal are only `/api/billing/*` (step 4). Nothing reads `STRIPE_PRICE_ID_YEARLY`.
+- Webhook handler covers the five events in step 4. Checkout completion still grants Pro only for an `active` or `trialing` subscription tied to that user (step 2). Cancellation and expiration set `is_pro` false. `past_due` still counts as Pro.
 - `/api/share` and the gifts-page server actions that write with the service role now use the caller's list (step 2). RLS for the live database is in `supabase/migrations` (step 3) and still has to be applied by hand.
 - Profile rename still runs in the browser with the anon client, against `profiles.name`. Gift delete now goes through the API. The devices card is gone.
 - Login collects gender and age, then ignores them. `LoginForm` takes `nextPath` and never uses it.
 - `AuthRedirectGate` reloads `/gifts` for logged-out people.
 - `lib/limits.ts` (`MAX_FREE_GIFTS = 3`) disagrees with the enforced limit of 6.
 - AfterShip sync, screenshot share, PA-API route, and the "done gift" stats route are leftover. The link-preview grid was removed in step 1. Screenshot share writes `gift_lists.share_token`; the public share page only looks up `gift_shares.share_token`.
-- `/api/settings` has repeated fallback blocks that log the same error twice, and it logs Stripe customer ids on every request, including production.
+- `/api/settings` no longer logs Stripe customer or subscription ids, and the duplicated fallback error logs are gone (step 4). The JSON profile still returns those ids to the signed-in user.
 - The Debug link on `/gifts` (hardcoded personal email, opening `/api/debug/subscription`) was removed in step 1.
 - `productionBrowserSourceMaps: true` ships browser source maps in production.
 
@@ -244,10 +258,10 @@ currently has. The SQL in step 3 has not been applied yet.
 7. **Browser writes assume RLS. Shipped in the app; the SQL still has to be applied.** Gift delete is `DELETE /api/gifts/[giftId]` and checks the caller's list. Device revoke is removed with the devices card (`user_devices` is not in the live database). Profile rename still uses the anon client and updates only `name`. The security migration revokes client `UPDATE` on `is_pro`, `tier`, `pro_expires_at`, `subscription_status`, `current_period_end`, `stripe_customer_id`, and `stripe_subscription_id`, and drops the anon dev-list policies. Until that migration is applied, a signed-in user can still write those columns through the Data API.
 8. **`/api/explore` is unauthenticated** and reads `gift_stats` with the service role. Low impact if that table is only aggregate titles. Still do not leave a service-role route public without a reason.
 9. **Account delete is incomplete**, so a "deleted" user can leave gift rows and a live Stripe subscription behind.
-10. **Failed invoices keep Pro.** `invoice.payment_failed` sets `subscription_status` to `past_due` and `is_pro` to true. `isPro()` treats `past_due` as paid. Decide if that grace is intentional.
+10. **Failed invoices keep Pro.** `invoice.payment_failed` sets `subscription_status` to `past_due` and `is_pro` to true, unless the profile is already `canceled` or `incomplete_expired` (step 4). `isPro()` treats `past_due` as paid. That grace is unchanged. Decide later if it should stay.
 11. **Access-token cookie outlives the token**, and there is no middleware. Server rendering and route handlers each reimplement `getAccessToken`. That is how the January auth fixes kept stacking.
 12. **Share tokens on the unused routes use `Math.random`.** The live `/api/share` path uses `crypto.randomBytes`, which is fine. Do not revive the other routes as-is.
-13. **`/api/settings` logs Stripe customer and subscription ids** in production.
+13. **`/api/settings` logged Stripe customer and subscription ids** in production. **Shipped:** the production log is gone. A non-production debug log remains and does not include the ids. The JSON profile still returns them to that signed-in user.
 
 `/api/billing/sync` lets a signed-in user pull their Stripe subscription onto their profile, matched by email if no customer id is stored. That is a reasonable repair button. It should stay limited to that user's own email.
 
@@ -265,7 +279,25 @@ auth and data bugs.
    3. `supabase/migrations/20261129_close_profile_and_rls_holes.sql` — **this is the one that changes live data definitions.** It drops every `*_anon_dev_single` policy (anon key could read and change list `bcea95cb-892c-45d7-971c-8fb9be5d5137`). It revokes client `INSERT`/`UPDATE` on `profiles` and grants `INSERT (id, email, name)` and `UPDATE (name)` back, so the settings name save keeps working and only the service role can write `is_pro`, `tier`, subscription, and Stripe columns. It replaces overlapping `owner_id` and `user_id` policies with one policy per action whose predicate is the OR of the old ones (seasons update stays `owner_id` only, because that was the only non-anon update policy). It sets `handle_new_user` to `search_path = ''` and revokes `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`. It adds nullable `profiles.name` and `profiles.email` (the export did not have them; settings already uses them) and non-unique indexes on `gift_lists.owner_id`, `gift_lists.user_id`, and `gifts.list_id`.
 
    Risks of file 3: logged-out use of that one dev list stops working (the app does not reference the id). A client upsert that sets `is_pro` starts failing; settings now inserts `id` and `email` only, and checkout, the webhook, billing sync, and `/billing/success` use the service role. `handle_new_user` should still fire for new signups (trigger execution does not need `EXECUTE`); the next new account is the check. Adding `name` and `email` does not rewrite existing rows (they stay null; the screen already falls back to the auth email). The new indexes take a brief lock on small tables. Missing foreign keys were left off because an orphan row would make the `ALTER` fail, and the row data was not exported. `user_devices` was not created. GraphQL still lists the tables the anon and authenticated roles can `SELECT`. Leaked-password protection is a dashboard setting, not SQL. Do not re-run the baseline after dropping `public.profiles`; that file would recreate the old policies, including the anon dev-list ones.
-4. **Keep one Stripe path.** Delete `/api/stripe/checkout` and `/api/stripe/portal` so `STRIPE_PRICE_ID_YEARLY` cannot drift from `STRIPE_PRICE_ID`. `stripe_events` and `billing_events` both exist in the live database (step 3), empty, with `deny_all` and service-role grants. Stop the settings route from logging Stripe ids. In the Stripe dashboard, point the webhook at `/api/stripe/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`.
+4. **Keep one Stripe path. Shipped.** Deleted `/api/stripe/checkout` and `/api/stripe/portal`. Nothing reads `STRIPE_PRICE_ID_YEARLY`. `/api/billing/checkout` and `/api/billing/portal` are the only checkout and portal routes. `/api/settings` no longer logs Stripe customer or subscription ids, and each duplicated fallback error log is one log.
+
+   The webhook needs these events:
+
+   - `checkout.session.completed`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_failed`
+
+   On 2026-11-30 the live endpoint `we_1UhIK4RvsbQzlsnqnrm0Dqyc` already subscribed to that list and pointed at `https://gifter.skeletonkeysolution.com/api/stripe/webhook`. That host is the canonical one in `app/layout.tsx`. Do not add a second endpoint. Its `api_version` was unset (account default). Pin it to `2025-12-15.clover` so it matches `lib/stripe.ts`. The handler still accepts a pre-Clover payload: period end is read from the subscription item, then from the old subscription field; the invoice's subscription id is read from `parent.subscription_details`, then from `invoice.subscription`.
+
+   Idempotency uses the existing tables. `stripe_events.event_id` is the primary key. A second delivery returns 200 and does not write the profile again. `billing_events.stripe_event_id` is unique; a duplicate insert counts as already recorded. If the profile write throws, the event is left unmarked and the handler returns 500 so Stripe retries.
+
+   Pro turns off when the subscription is deleted or its status is `canceled`, `unpaid`, `incomplete`, `incomplete_expired`, or `paused`. Cancel-at-period-end stays Pro while Stripe still reports `active`, and turns off when Stripe later sends `canceled` or `deleted`. If that customer still has another subscription in `active`, `trialing`, or `past_due`, the profile follows that one. `past_due` still counts as Pro. `invoice.payment_failed` still sets `subscription_status` to `past_due` and `is_pro` to true, and it skips that write when the profile is already `canceled` or `incomplete_expired`.
+
+   `/pricing` and `/upgrade` say $9/year. The only live price is `price_1Sk77oRvsbQzlsnqdze9czQq` on GIFTer Pro: 900 cents, USD, recurring yearly. Checkout charges `STRIPE_PRICE_ID`. Set that var to this price.
+
+   Vercel env vars this path needs: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` (signing secret of the endpoint above), `NEXT_PUBLIC_APP_URL` (`https://gifter.skeletonkeysolution.com`), plus `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. `STRIPE_PRICE_ID_YEARLY` can be removed.
 5. **Fix sign-in before any more auth patches.** Store the Supabase session with `@supabase/ssr` cookies instead of copying a short-lived access token into a 30-day cookie. Drop gender and age from the login form until something saves them. Put a safe `next` on `emailRedirectTo` (the server allowlist is only `/` and `/gifts`; keep it that tight). Send logged-out `/gifts` to `/login` instead of reloading itself.
 6. **Delete dead code in one pass.** `SyncTrackingButton`, `ShareScreenshotButton`, `/api/share/create`, `/api/share/recipient`, `/api/amazon/products`, `/api/gifts/[giftId]/done`, unused `openStripeCheckout`, and `lib/limits.ts`. Either render `RecipientDetailsSheet` or delete it and the unused `updateRecipientDetails` action. Fix Explore "save" only if trending is still a goal; otherwise hide the button. Trending stays empty until a real "done" action writes `gift_stats` with the columns the gifts table actually has.
 7. **Finish account deletion.** In `/api/account/delete`, cancel the Stripe subscription when there is one, then delete that user's shares, gifts, wrapups, seasons, list, and profile, then the auth user. The devices card is already gone (step 3); `user_devices` does not exist.
@@ -281,3 +313,4 @@ After those, the product work that was started and never finished is: a real tre
 - `npm ci`, `npx tsc --noEmit`, `npm run lint`, `npm audit`, `npm run build` with and without placeholder env.
 - `GET https://gifter-applocal.vercel.app/` (307) and `GET /api/debug/auth-redirect` (200). No logged-in click-through. Stripe and Supabase were not called with real credentials, so webhook delivery is unverified.
 - Step 3: the three migration files were applied on a local Postgres 16 with a stub `auth.users` (empty database, second baseline run, then the security migration, then the baseline again). The second and third baseline runs skipped. Signup still inserted a profile after `EXECUTE` was revoked. An authenticated role could update `name` and could not update `is_pro` or Stripe columns; the service role could. `npx tsc --noEmit` and `npm run build` with placeholder Supabase env passed. The SQL has not been applied to the live project.
+- Step 4: `npx tsc --noEmit` passed. `npm run build` with placeholder Supabase env passed. The route list no longer includes `/api/stripe/checkout` or `/api/stripe/portal`. Read-only Stripe check on 2026-11-30: one product (GIFTer Pro), one price ($9/year, `price_1Sk77oRvsbQzlsnqdze9czQq`), one webhook endpoint at the custom-domain URL subscribed to the five events above. No live event was sent.
