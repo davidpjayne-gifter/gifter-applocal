@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -74,27 +73,6 @@ function toTitleCase(str: string) {
 function normalizeStatus(status: any): ShippingStatus {
   if (status === "arrived" || status === "in_transit" || status === "unknown") return status;
   return "unknown";
-}
-
-function pillStyle(): CSSProperties {
-  return {
-    padding: "4px 10px",
-    borderRadius: 999,
-    border: "1px solid #e2e8f0",
-    fontSize: 12,
-    fontWeight: 900,
-    background: "#fff",
-  };
-}
-
-function bottomActionRowStyle(): CSSProperties {
-  return {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTop: "1px dashed #e2e8f0",
-    display: "flex",
-    justifyContent: "center",
-  };
 }
 
 function money(n: number) {
@@ -429,43 +407,25 @@ export default async function GiftsPage(props: {
 
   if (!userId) {
     return (
-      <main style={{ padding: 16, maxWidth: 520, margin: "0 auto" }}>
+      <main className="app-screen">
         <SignInBanner />
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 22, fontWeight: 900, textAlign: "center" }}>My GIFTs</div>
-        </div>
-        <div
-          className="text-slate-600 dark:text-slate-300"
-          style={{
-            border: "1px dashed #cbd5e1",
-            borderRadius: 14,
-            padding: 16,
-            textAlign: "center",
-          }}
-        >
-          <div className="text-slate-900" style={{ fontWeight: 700 }}>
-            Welcome back - logging you in…
-          </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Just a moment.
-          </div>
+        <h1 className="large-title pt-3">My GIFTs</h1>
+        <div className="group empty mt-6">
+          <div className="headline">Welcome back</div>
+          <div className="footnote mt-1">Logging you in…</div>
           <AuthRedirectGate />
-          <div className="mt-3 text-center text-sm text-slate-500 dark:text-slate-400">
-            <Link href="/" className="underline hover:text-slate-600 dark:hover:text-slate-300">
-              Back to home
-            </Link>
-          </div>
+          <Link href="/" className="btn btn-plain mt-2">
+            Back to home
+          </Link>
         </div>
       </main>
     );
   }
 
   const upgradedBanner = upgraded ? (
-    <div className="mb-4 rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-600/20 via-blue-600/10 to-blue-600/5 px-4 py-3 text-sm text-slate-900">
-      <div className="font-extrabold">You’re Pro 🎉 Thanks for upgrading!</div>
-      <div className="mt-1 text-xs text-slate-700">
-        Your Pro plan is active. Enjoy unlimited GIFTing.
-      </div>
+    <div className="group mb-4 px-4 py-3">
+      <div className="headline">You’re Pro. Thanks for upgrading.</div>
+      <div className="footnote mt-1">Your Pro plan is active. Enjoy unlimited GIFTing.</div>
     </div>
   ) : null;
 
@@ -476,10 +436,10 @@ export default async function GiftsPage(props: {
     listIdForClient = list.id;
   } catch (err: any) {
     return (
-      <main style={{ padding: 24, maxWidth: 520, margin: "0 auto" }}>
+      <main className="app-screen">
         {upgradedBanner}
-        <h1 style={{ fontSize: 22, fontWeight: 900 }}>My GIFTs</h1>
-        <p style={{ color: "#b91c1c" }}>Failed to load your gift list.</p>
+        <h1 className="large-title pt-3">My GIFTs</h1>
+        <p className="mt-3 text-sm" style={{ color: "var(--danger)" }}>Failed to load your gift list.</p>
       </main>
     );
   }
@@ -492,10 +452,10 @@ export default async function GiftsPage(props: {
 
   if (seasonsErr) {
     return (
-      <main style={{ padding: 24, maxWidth: 520, margin: "0 auto" }}>
+      <main className="app-screen">
         {upgradedBanner}
-        <h1 style={{ fontSize: 22, fontWeight: 900 }}>My GIFTs</h1>
-        <p style={{ color: "#b91c1c" }}>Failed to load seasons.</p>
+        <h1 className="large-title pt-3">My GIFTs</h1>
+        <p className="mt-3 text-sm" style={{ color: "var(--danger)" }}>Failed to load seasons.</p>
       </main>
     );
   }
@@ -509,40 +469,18 @@ export default async function GiftsPage(props: {
 
   if (!activeSeason) {
     return (
-      <main style={{ padding: 16, maxWidth: 520, margin: "0 auto" }}>
+      <main className="app-screen">
         <SignInBanner />
         {upgradedBanner}
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 22, fontWeight: 900, textAlign: "center" }}>My GIFTs</div>
-        </div>
-
-        <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-600/15 via-blue-600/10 to-blue-600/5 px-4 py-4 text-slate-900">
-          <div className="text-base font-black">Start your first season</div>
-          <div className="mt-1 text-sm text-slate-700">
-            Create a season to start adding gifts.
+        <h1 className="large-title pt-3">My GIFTs</h1>
+        <div className="group empty mt-6">
+          <div className="headline">Start your first season</div>
+          <div className="subhead mt-1">Create a season to start adding gifts.</div>
+          <div className="mt-5">
+            <NewSeasonSheet listId={listIdForClient} />
           </div>
         </div>
-
-        <div className="flex justify-center" style={{ marginTop: 16 }}>
-          <NewSeasonSheet listId={listIdForClient} />
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 pb-10">
-          <Link
-            href="/settings"
-            style={{
-              padding: "6px 10px",
-              borderRadius: 10,
-              border: "1px solid #cbd5e1",
-              background: "#fff",
-              fontSize: 12,
-              fontWeight: 800,
-              color: "#334155",
-              textDecoration: "none",
-            }}
-          >
-            Settings
-          </Link>
+        <div className="mt-6 flex justify-center">
           <SignOutButton />
         </div>
       </main>
@@ -618,89 +556,63 @@ export default async function GiftsPage(props: {
 
   return (
     <>
-      <main style={{ padding: 16, maxWidth: 520, margin: "0 auto" }}>
+      <main className="app-screen">
         <SignInBanner />
         {upgradedBanner}
-        <SeasonalGiftIcon />
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ flex: 1 }}>
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline"
-              >
-                ← Main
-              </Link>
+        <header className="flex items-start justify-between gap-3 pt-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <SeasonalGiftIcon size="text-2xl" className="mb-0 justify-start" />
+              <h1 className="large-title">My GIFTs</h1>
             </div>
-            <div style={{ fontSize: 22, fontWeight: 900, textAlign: "center", flex: 1 }}>
-              My GIFTs
-            </div>
-            <div style={{ flex: 1, display: "flex", justifyContent: "flex-end" }} />
+            <p className="footnote mt-1">{activeSeason.name}</p>
           </div>
+          <div className="flex flex-col items-end gap-1">
+            {isSeasonWrapped && <span className="chip chip-success">Wrapped</span>}
+            <HowThisWorks />
+          </div>
+        </header>
 
-          <div className="mt-3 flex w-full flex-col items-center gap-3">
-            <div className="flex w-full justify-center gap-2">
-              <span className="text-slate-900" style={pillStyle()}>
-                Season: {activeSeason.name}
-              </span>
-              {isSeasonWrapped && (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                  Season Wrapped ✅
-                </span>
-              )}
+        <section className="group mt-5">
+          <div className="stat-grid">
+            <div className="stat">
+              <div className="footnote">People</div>
+              <div className="stat-value">{sortedRecipientKeys.length}</div>
             </div>
-            <div className="w-full">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <span>Season progress</span>
-                <span>
-                  {wrappedGiftsInSeason}/{totalGiftsInSeason} wrapped
-                </span>
-              </div>
-              <div className="mt-2">
-                <SeasonProgressBar
-                  completed={wrappedGiftsInSeason}
-                  total={totalGiftsInSeason}
-                  size="default"
-                />
-              </div>
-              <SeasonGoalProgress
-                goalDate={activeSeason.goal_date ?? null}
-                createdAt={activeSeason.created_at ?? null}
+            <div className="stat">
+              <div className="footnote">Spent</div>
+              <div className="stat-value">{money(totalSpent)}</div>
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="mb-2 flex items-center justify-between footnote">
+              <span>Season progress</span>
+              <span>
+                {wrappedGiftsInSeason}/{totalGiftsInSeason} wrapped
+              </span>
+            </div>
+            <SeasonProgressBar completed={wrappedGiftsInSeason} total={totalGiftsInSeason} size="default" />
+            <SeasonGoalProgress
+              goalDate={activeSeason.goal_date ?? null}
+              createdAt={activeSeason.created_at ?? null}
+              seasonId={seasonIdForClient}
+            />
+            <div className="mt-3">
+              <SeasonBudgetPill
                 seasonId={seasonIdForClient}
+                totalSpent={totalSpent}
+                initialBudget={activeSeason.budget ?? null}
+                locked={isSeasonWrapped}
               />
             </div>
-            <div className="flex w-full justify-center">
-              <span className="text-slate-900" style={{ ...pillStyle(), opacity: 0.9 }}>
-                GIFTee: {sortedRecipientKeys.length}
-              </span>
-            </div>
-            <div className="flex w-full flex-wrap justify-center gap-2">
-              <span className="text-slate-900" style={{ ...pillStyle(), borderColor: "#cbd5e1" }}>
-                Total Spent: {money(totalSpent)}
-              </span>
-
-          <SeasonBudgetPill
-            seasonId={seasonIdForClient}
-            totalSpent={totalSpent}
-            initialBudget={activeSeason.budget ?? null}
-            locked={isSeasonWrapped}
-          />
-            </div>
-            <div className="flex justify-center">
-              <HowThisWorks />
-            </div>
           </div>
-        </div>
+        </section>
 
       {gifts.length === 0 ? (
-        <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-600/15 via-blue-600/10 to-blue-600/5 px-4 py-4 text-slate-900">
-          <div className="text-base font-black text-center text-gray-900 dark:text-gray-100">
-            Start by adding a person
-          </div>
-          <div className="mt-1 text-sm text-center text-gray-900 dark:text-gray-100">
-            Start by adding a person, then add gifts under them.
-          </div>
-          <div style={{ marginTop: 12, display: "flex", justifyContent: "center" }}>
+        <div className="group empty mt-4">
+          <div className="headline">Start by adding a person</div>
+          <div className="subhead mt-1">Add someone you’re buying for, then add gifts under them.</div>
+          <div className="mt-4">
             <RefreshAfterAdd
               listId={listIdForClient}
               seasonId={seasonIdForClient}
@@ -717,7 +629,7 @@ export default async function GiftsPage(props: {
           </div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="mt-4 flex flex-col gap-4">
           {sortedRecipientKeys.map((key) => {
             const list = grouped[key];
             const displayName = key === "unassigned" ? "Unassigned" : toTitleCase(key);
@@ -732,69 +644,36 @@ export default async function GiftsPage(props: {
 
             if (isWrappedUp) {
               return (
-                <section
-                  key={key}
-                  className="overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm"
-                >
+                <section key={key} className="group">
                   {/* Header (NOT inside reopen form, so RecipientDetailsSheet can use its own form) */}
-                  <div className="border-b border-blue-700/70 bg-gradient-to-br from-blue-600/25 via-blue-600/20 to-blue-600/10 px-4 py-4 sm:px-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center">
-                          <div className="inline-flex items-center justify-center rounded-none border border-slate-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-300 dark:bg-white dark:text-slate-900">
-                            <span className="text-base font-black text-center sm:text-lg">
-                              👤 {displayName}
-                            </span>
-                            <span className="mx-3 h-5 w-px bg-slate-300 dark:bg-slate-300" />
-                            <span className="text-xs font-semibold text-center">🎁 {total} GIFTS</span>
-                            <span className="mx-3 h-5 w-px bg-slate-300 dark:bg-slate-300" />
-                            <span className="text-xs font-semibold text-center">
-                              {hasAnyCost ? `💰 ${money(spend)} spent` : "💰 $0.00 spent"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {detailsLine && (
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                            <span>{detailsLine}</span>
-                          </div>
-                        )}
-
-                        <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold text-slate-900">
-                          <span className="rounded-full border border-blue-200 bg-white/80 px-2.5 py-1">
-                            {wrappedCount}/{total} wrapped
-                          </span>
-                          {needsWork ? (
-                            <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-800">
-                              Needs work
-                            </span>
-                          ) : (
-                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800">
-                              All wrapped
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="mt-3 h-2 w-full rounded-full bg-emerald-100">
-                          <div className="h-2 w-full rounded-full bg-emerald-500" />
-                        </div>
-
-                        {/* Reopen form ONLY for the clickable row */}
-                        <form action={reopenRecipient} className="m-0 mt-2">
-                          <input type="hidden" name="recipientKey" value={key} />
-                          <input type="hidden" name="listId" value={listIdForClient} />
-                          <input type="hidden" name="seasonId" value={seasonIdForClient} />
-
-                          <ReopenRecipientButton
-                            className="w-full cursor-pointer text-left text-xs text-slate-600"
-                            title="Click to reopen"
-                          >
-                            Wrapped up — click to reopen
-                          </ReopenRecipientButton>
-                        </form>
+                  <div className="row items-start">
+                    <span className="avatar" aria-hidden>
+                      {displayName.slice(0, 1)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="headline">{displayName}</div>
+                      <div className="footnote">
+                        {total} gifts · {hasAnyCost ? money(spend) : "$0.00"} spent
+                        {detailsLine ? ` · ${detailsLine}` : ""}
                       </div>
-
-                      <div className="text-sm font-semibold text-slate-700">Ready ✅</div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <span className="chip">
+                          {wrappedCount}/{total} wrapped
+                        </span>
+                        {needsWork ? (
+                          <span className="chip chip-danger">Needs work</span>
+                        ) : (
+                          <span className="chip chip-success">All wrapped</span>
+                        )}
+                      </div>
+                      <form action={reopenRecipient} className="m-0 mt-1">
+                        <input type="hidden" name="recipientKey" value={key} />
+                        <input type="hidden" name="listId" value={listIdForClient} />
+                        <input type="hidden" name="seasonId" value={seasonIdForClient} />
+                        <ReopenRecipientButton className="btn btn-plain px-0" title="Click to reopen">
+                          Reopen
+                        </ReopenRecipientButton>
+                      </form>
                     </div>
                   </div>
                 </section>
@@ -802,116 +681,87 @@ export default async function GiftsPage(props: {
             }
 
             return (
-              <section
-                key={key}
-                className="overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm"
-              >
-                <div className="border-b border-blue-700/70 bg-gradient-to-br from-blue-600/25 via-blue-600/20 to-blue-600/10 px-4 py-4 sm:px-5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center">
-                        <div className="inline-flex items-center justify-center rounded-none border border-slate-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-300 dark:bg-white dark:text-slate-900">
-                          <span className="text-base font-black text-center sm:text-lg">
-                            👤 {displayName}
-                          </span>
-                          <span className="mx-3 h-5 w-px bg-slate-300 dark:bg-slate-300" />
-                          <span className="text-xs font-semibold text-center">🎁 {total} GIFTS</span>
-                          <span className="mx-3 h-5 w-px bg-slate-300 dark:bg-slate-300" />
-                          <span className="text-xs font-semibold text-center">
-                            {hasAnyCost ? `💰 ${money(spend)} spent` : "💰 $0.00 spent"}
-                          </span>
+              <section key={key} className="group">
+                <div className="row items-start">
+                  <span className="avatar" aria-hidden>
+                    {displayName.slice(0, 1)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="headline">{displayName}</div>
+                        <div className="footnote">
+                          {total} gifts · {hasAnyCost ? money(spend) : "$0.00"} spent
+                          {detailsLine ? ` · ${detailsLine}` : ""}
                         </div>
-                      </div>
-
-                      {detailsLine && (
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                          <span>{detailsLine}</span>
-                        </div>
-                      )}
-
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold text-slate-900">
-                        <span className="rounded-full border border-blue-200 bg-white/80 px-2.5 py-1">
-                          {wrappedCount}/{total} wrapped
-                        </span>
-
-                        {unwrappedCount > 0 ? (
-                          <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-800">
-                            {unwrappedCount} to wrap
-                          </span>
-                        ) : (
-                          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800">
-                            all wrapped
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-3 h-2 w-full rounded-full bg-slate-200">
-                        <div
-                          className="h-2 rounded-full bg-emerald-500"
-                          style={{
-                            width: `${Math.round((wrappedCount / Math.max(total, 1)) * 100)}%`,
-                          }}
-                        />
-                      </div>
-
-                      {/* ✅ RESTORED: Add gift for THIS recipient */}
-                      <div className="mt-3">
-                        <RefreshAfterAdd
-                          listId={listIdForClient}
-                          seasonId={seasonIdForClient}
-                          recipientName={key === "unassigned" ? null : displayName}
-                          isPro={userIsPro}
-                          giftsUsed={giftsUsed}
-                          recipientsUsed={recipientsUsed}
-                          freeGiftLimit={FREE_GIFT_LIMIT}
-                          freeRecipientLimit={FREE_RECIPIENT_LIMIT}
-                          existingRecipientKeys={existingRecipientKeys}
-                          locked={isSeasonWrapped}
-                        />
                       </div>
                     </div>
-
-                    <form action={markRecipientWrappedUp} className="m-0 sm:self-start sm:pt-1">
-                      <input type="hidden" name="recipientKey" value={key} />
-                      <input type="hidden" name="listId" value={listIdForClient} />
-                      <input type="hidden" name="seasonId" value={seasonIdForClient} />
-
-                      <RecipientWrapUpButton
-                        disabled={list.length === 0 || isSeasonWrapped}
-                        label="Mark All Wrapped Up"
-                        confirmText={`Wrap up ${displayName}?\n\nThis will mark all gifts as wrapped and collapse this section (you can reopen it anytime).`}
-                        autoWrap
-                        totalGifts={total}
-                        wrappedCount={wrappedCount}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <span className="chip">
+                        {wrappedCount}/{total} wrapped
+                      </span>
+                      {unwrappedCount > 0 ? (
+                        <span className="chip chip-danger">{unwrappedCount} to wrap</span>
+                      ) : (
+                        <span className="chip chip-success">All wrapped</span>
+                      )}
+                    </div>
+                    <div className="progress mt-3">
+                      <span style={{ width: `${Math.round((wrappedCount / Math.max(total, 1)) * 100)}%` }} />
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <RefreshAfterAdd
+                        listId={listIdForClient}
+                        seasonId={seasonIdForClient}
+                        recipientName={key === "unassigned" ? null : displayName}
+                        isPro={userIsPro}
+                        giftsUsed={giftsUsed}
+                        recipientsUsed={recipientsUsed}
+                        freeGiftLimit={FREE_GIFT_LIMIT}
+                        freeRecipientLimit={FREE_RECIPIENT_LIMIT}
+                        existingRecipientKeys={existingRecipientKeys}
+                        triggerVariant="inline"
+                        locked={isSeasonWrapped}
                       />
-                    </form>
+                      <form action={markRecipientWrappedUp} className="m-0">
+                        <input type="hidden" name="recipientKey" value={key} />
+                        <input type="hidden" name="listId" value={listIdForClient} />
+                        <input type="hidden" name="seasonId" value={seasonIdForClient} />
+                        <RecipientWrapUpButton
+                          disabled={list.length === 0 || isSeasonWrapped}
+                          label="Mark All Wrapped Up"
+                          confirmText={`Wrap up ${displayName}?\n\nThis will mark all gifts as wrapped and collapse this section (you can reopen it anytime).`}
+                          autoWrap
+                          totalGifts={total}
+                          wrappedCount={wrappedCount}
+                        />
+                      </form>
+                    </div>
                   </div>
                 </div>
 
-                <div style={{ padding: "0 14px 14px 14px" }}>
-                  <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                    {list.map((gift) => (
-                      <GiftRow
-                        key={gift.id}
-                        gift={gift}
-                        updateGiftStatus={updateGiftStatus}
-                        isSeasonWrapped={isSeasonWrapped}
-                      />
-                    ))}
-                  </ul>
+                <ul className="m-0 list-none px-4 pb-2">
+                  {list.map((gift) => (
+                    <GiftRow
+                      key={gift.id}
+                      gift={gift}
+                      updateGiftStatus={updateGiftStatus}
+                      isSeasonWrapped={isSeasonWrapped}
+                    />
+                  ))}
+                </ul>
 
-                  {list.length > 0 && (
-                    <div style={bottomActionRowStyle()}>
-                      <ShareRecipientButton
-                        scope="recipient"
-                        recipientKey={key}
-                        recipientName={displayName}
-                        listId={listIdForClient}
-                        seasonId={seasonIdForClient}
-                      />
-                    </div>
-                  )}
-                </div>
+                {list.length > 0 && (
+                  <div className="px-4 pb-4">
+                    <ShareRecipientButton
+                      scope="recipient"
+                      recipientKey={key}
+                      recipientName={displayName}
+                      listId={listIdForClient}
+                      seasonId={seasonIdForClient}
+                    />
+                  </div>
+                )}
               </section>
             );
           })}
@@ -919,7 +769,7 @@ export default async function GiftsPage(props: {
       )}
 
       {gifts.length > 0 && (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-4">
           <RefreshAfterAdd
             listId={listIdForClient}
             seasonId={seasonIdForClient}
@@ -930,13 +780,14 @@ export default async function GiftsPage(props: {
             freeGiftLimit={FREE_GIFT_LIMIT}
             freeRecipientLimit={FREE_RECIPIENT_LIMIT}
             existingRecipientKeys={existingRecipientKeys}
+            triggerVariant="inline"
             locked={isSeasonWrapped}
           />
         </div>
       )}
 
       {sortedRecipientKeys.length > 0 && (
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4">
           <ShareRecipientButton
             scope="list"
             listId={listIdForClient}
@@ -945,7 +796,7 @@ export default async function GiftsPage(props: {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-6 flex flex-col gap-2">
         <NewSeasonSheet listId={listIdForClient} />
         <WrapUpSeasonSheet
           listId={listIdForClient}
@@ -956,27 +807,10 @@ export default async function GiftsPage(props: {
         />
       </div>
       {isSeasonWrapped && (
-        <div className="mt-2 text-center text-xs text-slate-600">
-          This season is wrapped. Reopen to edit.
-        </div>
+        <p className="footnote mt-2 text-center">This season is wrapped. Reopen to edit.</p>
       )}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 pb-10">
-        <Link
-          href="/settings"
-          style={{
-            padding: "6px 10px",
-            borderRadius: 10,
-            border: "1px solid #cbd5e1",
-            background: "#fff",
-            fontSize: 12,
-            fontWeight: 800,
-            color: "#334155",
-            textDecoration: "none",
-          }}
-        >
-          Settings
-        </Link>
-        <SignOutButton />
+      <div className="mt-6">
+        <SignOutButton className="btn btn-danger-text w-full" />
       </div>
       </main>
     </>

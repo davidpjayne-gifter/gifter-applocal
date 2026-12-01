@@ -25,9 +25,9 @@ export default function SeasonProgressBar({ completed, total, size = "default" }
 
   return (
     <div className="w-full">
-      <div className={`w-full rounded-full bg-slate-200 dark:bg-slate-800 ${heightClass}`}>
+      <div className={`progress ${heightClass}`}>
         <div
-          className={`rounded-full ${fillClass} ${heightClass} transition-[width] duration-300 ease-out`}
+          className={`${fillClass} ${heightClass} transition-[width] duration-300 ease-out`}
           style={{ width: `${width}%` }}
         />
       </div>

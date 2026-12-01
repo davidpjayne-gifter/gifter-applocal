@@ -26,7 +26,7 @@ export default async function SharePage(props: {
 
   if (!token) {
     return (
-      <main style={{ padding: 24, fontFamily: "system-ui, -apple-system, Arial" }}>
+      <main className="app-screen">
         <h1 style={{ fontSize: 22, fontWeight: 900 }}>Share</h1>
         <p style={{ color: "#b91c1c" }}>Missing share token.</p>
       </main>
@@ -44,7 +44,7 @@ export default async function SharePage(props: {
 
   if (shareErr || !share) {
     return (
-      <main style={{ padding: 24, fontFamily: "system-ui, -apple-system, Arial" }}>
+      <main className="app-screen">
         <h1 style={{ fontSize: 22, fontWeight: 900 }}>Share</h1>
         <p style={{ color: "#b91c1c" }}>This share link is invalid or expired.</p>
       </main>
@@ -53,7 +53,7 @@ export default async function SharePage(props: {
 
   if (share.scope === "giftee" && !share.recipient_key) {
     return (
-      <main style={{ padding: 24, fontFamily: "system-ui, -apple-system, Arial" }}>
+      <main className="app-screen">
         <h1 style={{ fontSize: 22, fontWeight: 900 }}>Share</h1>
         <p style={{ color: "#b91c1c" }}>This share link is invalid.</p>
       </main>
@@ -89,7 +89,7 @@ export default async function SharePage(props: {
 
   if (giftsErr) {
     return (
-      <main style={{ padding: 24, fontFamily: "system-ui, -apple-system, Arial" }}>
+      <main className="app-screen">
         <h1 style={{ fontSize: 22, fontWeight: 900 }}>Share</h1>
         <p style={{ color: "#b91c1c" }}>Error loading gifts.</p>
       </main>
@@ -115,14 +115,7 @@ export default async function SharePage(props: {
 
     return (
       <main
-        style={{
-          padding: 18,
-          maxWidth: 430,
-          margin: "0 auto",
-          fontFamily: "system-ui, -apple-system, Arial",
-          background: "#ffffff",
-          textAlign: "center",
-        }}
+        className="app-screen text-center"
       >
         <div style={{ marginBottom: 14 }}>
           <div
@@ -203,14 +196,7 @@ export default async function SharePage(props: {
 
   return (
     <main
-        style={{
-          padding: 18,
-          maxWidth: 430,
-          margin: "0 auto",
-          fontFamily: "system-ui, -apple-system, Arial",
-          background: "#ffffff",
-          textAlign: "center",
-        }}
+        className="app-screen text-center"
       >
       {/* Title */}
       <div style={{ marginBottom: 14 }}>

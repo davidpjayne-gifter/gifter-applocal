@@ -93,62 +93,23 @@ export default function UpgradeClient() {
 
   return (
     <>
-      <h1 style={{ fontSize: 24, fontWeight: 900, marginBottom: 8 }}>Go Pro</h1>
-      <p style={{ opacity: 0.8, marginBottom: 16 }}>
-        Upgrade when you’re ready to keep GIFTing all year.
-      </p>
+      <h1 className="large-title pt-3">Go Pro</h1>
+      <p className="subhead mt-2">Upgrade when you’re ready to keep GIFTing all year.</p>
 
-      <section
-        style={{
-          border: "1px solid #e2e8f0",
-          borderRadius: 16,
-          padding: 16,
-          background: "#fff",
-          boxShadow: "0 1px 0 rgba(15, 23, 42, 0.03)",
-        }}
-      >
-        <div style={{ fontWeight: 900, fontSize: 16, marginBottom: 6 }}>GIFTer Pro — $9/year</div>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, opacity: 0.85 }}>
+      <section className="group mt-6 p-4">
+        <div className="headline">GIFTer Pro</div>
+        <div className="stat-value mt-1">$9<span className="footnote"> / year</span></div>
+        <ul className="subhead mt-4 space-y-2 pl-4" style={{ listStyle: "disc" }}>
           <li>Unlimited gifts</li>
           <li>Save trending ideas from Explore</li>
-          <li>Budgets + seasons history</li>
+          <li>Budgets and season history</li>
         </ul>
 
-        <button
-          type="button"
-          onClick={handleUpgrade}
-          disabled={loading}
-          style={{
-            marginTop: 14,
-            padding: "10px 14px",
-            borderRadius: 12,
-            border: "1px solid #0f172a",
-            background: loading ? "#94a3b8" : "#0f172a",
-            color: "#fff",
-            fontWeight: 900,
-            cursor: loading ? "not-allowed" : "pointer",
-            width: "100%",
-          }}
-        >
+        <button type="button" onClick={handleUpgrade} disabled={loading} className="btn btn-primary mt-5">
           {loading ? "Opening checkout..." : "Upgrade for $9/year"}
         </button>
 
-        <button
-          type="button"
-          onClick={handleManageBilling}
-          disabled={portalLoading}
-          style={{
-            marginTop: 10,
-            padding: "10px 14px",
-            borderRadius: 12,
-            border: "1px solid #0f172a",
-            background: portalLoading ? "#e2e8f0" : "#fff",
-            color: "#0f172a",
-            fontWeight: 900,
-            cursor: portalLoading ? "not-allowed" : "pointer",
-            width: "100%",
-          }}
-        >
+        <button type="button" onClick={handleManageBilling} disabled={portalLoading} className="btn btn-secondary mt-2">
           {portalLoading ? "Opening billing portal..." : "Manage billing"}
         </button>
 
@@ -164,21 +125,7 @@ export default function UpgradeClient() {
           </div>
         )}
         {errorMessage === "Please sign in first." && (
-          <SignInCtaButton
-            style={{
-              marginTop: 10,
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: 12,
-              border: "1px solid #0f172a",
-              background: "#fff",
-              color: "#0f172a",
-              fontWeight: 900,
-              cursor: "pointer",
-            }}
-          >
-            Go to sign in
-          </SignInCtaButton>
+          <SignInCtaButton className="btn btn-secondary mt-3">Go to sign in</SignInCtaButton>
         )}
       </section>
     </>

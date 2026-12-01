@@ -30,22 +30,7 @@ export default function Toast({
   if (!message) return null;
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        left: "50%",
-        bottom: 90,
-        transform: "translateX(-50%)",
-        padding: "10px 14px",
-        borderRadius: 999,
-        background: variantStyles[variant].background,
-        color: "white",
-        fontWeight: 800,
-        fontSize: 13,
-        boxShadow: "0 10px 30px rgba(0,0,0,0.18)",
-        zIndex: 60,
-      }}
-    >
+    <div className="toast-pill" style={variantStyles[variant]}>
       {message}
     </div>
   );

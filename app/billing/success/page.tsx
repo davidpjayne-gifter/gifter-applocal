@@ -43,7 +43,7 @@ export default async function BillingSuccessPage(props: {
   const returnLink = (
     <Link
       href="/gifts"
-      className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+      className="btn btn-primary mt-6"
     >
       Return to my GIFTs
     </Link>
@@ -51,7 +51,7 @@ export default async function BillingSuccessPage(props: {
 
   if (!sessionId) {
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-12 text-center text-slate-900 dark:text-slate-100">
+      <main className="app-screen app-screen-center text-center">
         <h1 className="text-2xl font-black">You’re all set</h1>
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
           Your checkout completed. Return to your GIFTs to get started.
@@ -64,14 +64,14 @@ export default async function BillingSuccessPage(props: {
   const userId = await getUserIdFromCookie();
   if (!userId) {
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-12 text-center text-slate-900 dark:text-slate-100">
+      <main className="app-screen app-screen-center text-center">
         <h1 className="text-2xl font-black">Checkout complete</h1>
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
           Please sign in to access your upgraded plan.
         </p>
         <Link
           href="/login?next=/gifts"
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+          className="btn btn-primary mt-6"
         >
           Sign in to continue
         </Link>
@@ -99,7 +99,7 @@ export default async function BillingSuccessPage(props: {
 
     if (!grantsPro || !subscription) {
       return (
-        <main className="mx-auto w-full max-w-md px-6 py-12 text-center text-slate-900 dark:text-slate-100">
+        <main className="app-screen app-screen-center text-center">
           <h1 className="text-2xl font-black">Checkout complete</h1>
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
             {ownsSession
@@ -128,7 +128,7 @@ export default async function BillingSuccessPage(props: {
 
     if (error) {
       return (
-        <main className="mx-auto w-full max-w-md px-6 py-12 text-center text-slate-900 dark:text-slate-100">
+        <main className="app-screen app-screen-center text-center">
           <h1 className="text-2xl font-black">Checkout complete</h1>
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
             Your payment went through. You can return to your GIFTs now.
@@ -141,7 +141,7 @@ export default async function BillingSuccessPage(props: {
     granted = true;
   } catch {
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-12 text-center text-slate-900 dark:text-slate-100">
+      <main className="app-screen app-screen-center text-center">
         <h1 className="text-2xl font-black">Checkout complete</h1>
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
           Your payment went through. You can return to your GIFTs now.
@@ -156,7 +156,7 @@ export default async function BillingSuccessPage(props: {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-12 text-center text-slate-900 dark:text-slate-100">
+    <main className="app-screen app-screen-center text-center">
       <h1 className="text-2xl font-black">Checkout complete</h1>
       <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
         Your payment went through. You can return to your GIFTs now.

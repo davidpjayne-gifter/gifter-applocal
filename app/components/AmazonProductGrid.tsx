@@ -31,8 +31,8 @@ export default function AmazonProductGrid({ products }: AmazonProductGridProps) 
   }
 
   return (
-    <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-2">
+    <div className="mt-6">
+      <div className="grid grid-cols-2 gap-3">
         {products.map((product) => {
           const title = product.title?.trim() || "Amazon item";
           const imageSrc = product.imageUrl?.trim() ? product.imageUrl : placeholderImage;
@@ -43,7 +43,7 @@ export default function AmazonProductGrid({ products }: AmazonProductGridProps) 
               href={product.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white text-left shadow-sm transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900"
+              className="group flex h-full w-full flex-col overflow-hidden rounded-xl bg-[var(--card)] text-left"
             >
               <div className="relative aspect-square w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                 <Image

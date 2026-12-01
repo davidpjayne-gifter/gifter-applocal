@@ -34,73 +34,25 @@ export default function WrapUpSeasonSheet({ listId, seasonId, isWrapped, onWrap,
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        {isWrapped && (
-          <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            Season Wrapped ✅
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center justify-center text-blue-600 hover:bg-blue-50"
-          style={{
-            padding: "10px 12px",
-            borderRadius: 14,
-            border: "1px solid #e2e8f0",
-            background: "#fff",
-            fontWeight: 900,
-            cursor: "pointer",
-          }}
-        >
+        {isWrapped && <span className="chip chip-success">Season wrapped</span>}
+        <button type="button" onClick={() => setOpen(true)} className="btn btn-secondary">
           {isWrapped ? "Reopen Season" : "Wrap Up Season"}
         </button>
       </div>
 
-      {/* Backdrop */}
-      {open && (
-        <div
-          onClick={() => setOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15,23,42,0.35)",
-            backdropFilter: "blur(6px)",
-            zIndex: 40,
-          }}
-        />
-      )}
+      {open && <button type="button" className="sheet-backdrop" aria-label="Close" onClick={() => setOpen(false)} />}
 
-      {/* Bottom sheet */}
       <div
+        className="sheet"
         style={{
-          position: "fixed",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 50,
           transform: open ? "translateY(0)" : "translateY(110%)",
-          transition: "transform 220ms ease",
+          transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <div
-          ref={sheetRef}
-          className="bg-white text-gray-900"
-          style={{
-            maxWidth: 520,
-            margin: "0 auto",
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 -10px 40px rgba(0,0,0,0.12)",
-            padding: 16,
-          }}
-        >
-          <div className="text-gray-900" style={{ fontSize: 16, fontWeight: 900 }}>
-            {title}
-          </div>
-          <div className="text-gray-700" style={{ marginTop: 8, fontSize: 13 }}>
-            {body}
-          </div>
+        <div ref={sheetRef} className="sheet-panel">
+          <div className="sheet-grabber" />
+          <div className="title-2 text-[20px]">{title}</div>
+          <div className="subhead mt-2">{body}</div>
 
           <form
             ref={actionRef}
@@ -112,40 +64,19 @@ export default function WrapUpSeasonSheet({ listId, seasonId, isWrapped, onWrap,
             <button type="submit" style={{ display: "none" }} />
           </form>
 
-          <div className="mt-4 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              style={{
-                flex: 1,
-                padding: "10px 12px",
-                borderRadius: 14,
-                border: "1px solid #e2e8f0",
-                background: "#fff",
-                fontWeight: 900,
-                cursor: "pointer",
-              }}
-            >
-              {cancelLabel}
-            </button>
+          <div className="mt-5 flex flex-col gap-2">
             <button
               type="button"
               onClick={() => {
                 actionRef.current?.requestSubmit();
                 setOpen(false);
               }}
-              style={{
-                flex: 1,
-                padding: "10px 12px",
-                borderRadius: 14,
-                border: "1px solid #0f172a",
-                background: "#0f172a",
-                color: "#fff",
-                fontWeight: 900,
-                cursor: "pointer",
-              }}
+              className="btn btn-primary"
             >
               {confirmLabel}
+            </button>
+            <button type="button" onClick={() => setOpen(false)} className="btn btn-secondary">
+              {cancelLabel}
             </button>
           </div>
         </div>

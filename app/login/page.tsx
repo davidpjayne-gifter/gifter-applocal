@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import BrandMark from "@/app/components/BrandMark";
 import { safeNext } from "@/lib/safeNext";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import LoginForm from "./LoginForm";
@@ -36,24 +37,25 @@ export default async function LoginPage(props: {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col items-center gap-6 px-6 py-10 text-slate-900 dark:text-slate-100">
-      <div className="text-center">
-        <h1 className="text-2xl font-black">Welcome to GIFTer 🎁</h1>
-        <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          Done GIFTing, stress-free.
-        </p>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          Send yourself a magic link. No password. Takes about 10 seconds.
+    <main className="app-screen app-screen-center">
+      <div className="mx-auto w-full max-w-md">
+        <BrandMark />
+        <div className="mt-5 text-center">
+          <h1 className="large-title">GIFTer</h1>
+          <p className="headline mt-2">Done GIFTing, stress-free.</p>
+          <p className="subhead mt-2">
+            Send yourself a magic link. No password. Takes about 10 seconds.
+          </p>
+        </div>
+
+        <div className="mt-8">
+          <LoginForm nextPath={nextPath} />
+        </div>
+
+        <p className="footnote mt-6 text-center">
+          After you’re in, add GIFTer to your Home Screen.
         </p>
       </div>
-
-      <div className="w-full">
-        <LoginForm nextPath={nextPath} />
-      </div>
-
-      <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-        Tip: After you’re in, bookmark GIFTer for next time ✨
-      </p>
     </main>
   );
 }

@@ -14,20 +14,6 @@ type Props = {
   disabled?: boolean;
 };
 
-function statusButtonStyle(active: boolean, disabled: boolean): React.CSSProperties {
-  return {
-    padding: "8px 10px",
-    borderRadius: 10,
-    border: "1px solid #cbd5e1",
-    background: active ? "#0f172a" : "#ffffff",
-    color: active ? "#ffffff" : "#0f172a",
-    fontWeight: 900,
-    fontSize: 12,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.6 : 1,
-  };
-}
-
 export default function GiftStatusForm({
   giftId,
   isWrapped,
@@ -86,12 +72,12 @@ export default function GiftStatusForm({
 
   return (
     <>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+      <div className="segment mt-2">
         <button
           type="button"
           disabled={disabled}
           onClick={() => handle("unknown")}
-          style={statusButtonStyle(!isWrapped && shippingStatus === "unknown", disabled)}
+          data-active={!isWrapped && shippingStatus === "unknown"}
         >
           Storebought
         </button>
@@ -100,7 +86,7 @@ export default function GiftStatusForm({
           type="button"
           disabled={disabled}
           onClick={() => handle("in_transit")}
-          style={statusButtonStyle(!isWrapped && shippingStatus === "in_transit", disabled)}
+          data-active={!isWrapped && shippingStatus === "in_transit"}
         >
           In Transit
         </button>
@@ -109,7 +95,7 @@ export default function GiftStatusForm({
           type="button"
           disabled={disabled}
           onClick={() => handle("arrived")}
-          style={statusButtonStyle(!isWrapped && shippingStatus === "arrived", disabled)}
+          data-active={!isWrapped && shippingStatus === "arrived"}
         >
           Arrived
         </button>
@@ -118,16 +104,12 @@ export default function GiftStatusForm({
           type="button"
           disabled={disabled}
           onClick={() => handle("wrapped")}
-          style={statusButtonStyle(isWrapped, disabled)}
+          data-active={isWrapped}
         >
-          Wrapped 🎁
+          Wrapped
         </button>
-        {actions ? (
-          <div className="flex w-full justify-end gap-2 sm:w-auto sm:justify-start">
-            {actions}
-          </div>
-        ) : null}
       </div>
+      {actions ? <div className="mt-2 flex justify-end gap-2">{actions}</div> : null}
       {saved && <div className="mt-2 text-xs font-semibold text-emerald-700">Saved</div>}
 
       <ConfirmDialog

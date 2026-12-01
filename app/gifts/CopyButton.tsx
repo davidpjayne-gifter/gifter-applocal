@@ -22,15 +22,7 @@ export default function CopyButton({ text }: { text: string }) {
       <button
         onClick={copy}
         type="button"
-        style={{
-          padding: "6px 10px",
-          borderRadius: 8,
-          border: "1px solid #cbd5e1",
-          background: "#ffffff",
-          fontSize: 12,
-          fontWeight: 900,
-          cursor: "pointer",
-        }}
+        className="btn btn-tint min-h-8 px-3 py-1 text-sm"
       >
         {copied ? "Copied" : "Copy"}
       </button>

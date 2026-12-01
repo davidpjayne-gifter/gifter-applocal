@@ -147,127 +147,46 @@ export default function ExploreClient({ items, listId }: { items: Item[]; listId
   }
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: 16 }}>
-      <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Explore Gifts</h1>
+    <div className="app-screen">
+      <h1 className="large-title pt-3">Explore Gifts</h1>
 
-      <p style={{ opacity: 0.8, marginBottom: 16 }}>
+      <p className="subhead mt-2">
         Trending gifts based on what people are <b>done GIFTing</b>.
       </p>
 
       {items.length === 0 ? (
-        <div
-          style={{
-            padding: 16,
-            border: "1px solid #ddd",
-            borderRadius: 12,
-          }}
-        >
-          <b>No trending gifts yet.</b>
-          <div style={{ marginTop: 6, opacity: 0.8 }}>
+        <div className="group empty mt-6">
+          <div className="headline">No trending gifts yet</div>
+          <div className="subhead mt-1">
             Mark a gift as done GIFTing to start populating Explore.
           </div>
         </div>
       ) : (
-        <div style={{ display: "grid", gap: 10 }}>
+        <div className="group mt-6">
           {items.map((it, idx) => (
-            <div
-              key={it.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 12,
-                padding: 14,
-                border: "1px solid #ddd",
-                borderRadius: 12,
-              }}
-            >
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
-                  <div style={{ fontWeight: 700 }}>{idx + 1}.</div>
-                  <div
-                    style={{
-                      fontWeight: 700,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
+            <div key={it.id} className="row items-start">
+              <div className="min-w-0 flex-1">
+                <div className="headline">
+                  {idx + 1}. {it.title}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {it.category && <span className="chip">{it.category}</span>}
+                  {it.price_bucket && <span className="chip">{it.price_bucket}</span>}
+                  <span className="footnote">{it.count} done GIFTing</span>
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSave(it)}
+                    disabled={savingId === it.id}
+                    className="btn btn-primary w-auto px-4"
                   >
-                    {it.title}
-                  </div>
+                    {savingId === it.id ? "Saving..." : "Save"}
+                  </button>
+                  <a href={amazonSearchUrl(it.title)} target="_blank" rel="noreferrer" className="btn btn-secondary w-auto px-4">
+                    View
+                  </a>
                 </div>
-
-                <div
-                  style={{
-                    marginTop: 6,
-                    display: "flex",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    opacity: 0.85,
-                  }}
-                >
-                  {it.category && (
-                    <span
-                      style={{
-                        padding: "2px 8px",
-                        border: "1px solid #ccc",
-                        borderRadius: 999,
-                      }}
-                    >
-                      {it.category}
-                    </span>
-                  )}
-
-                  {it.price_bucket && (
-                    <span
-                      style={{
-                        padding: "2px 8px",
-                        border: "1px solid #ccc",
-                        borderRadius: 999,
-                      }}
-                    >
-                      {it.price_bucket}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontWeight: 800, fontSize: 18 }}>{it.count}</div>
-                  <div style={{ fontSize: 12, opacity: 0.75 }}>done GIFTing</div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSave(it)}
-                  disabled={savingId === it.id}
-                  style={{
-                    padding: "8px 10px",
-                    border: "1px solid #0f172a",
-                    borderRadius: 10,
-                    background: savingId === it.id ? "#94a3b8" : "#0f172a",
-                    color: "#fff",
-                    fontWeight: 700,
-                    cursor: savingId === it.id ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {savingId === it.id ? "Saving..." : "Save"}
-                </button>
-
-                <a
-                  href={amazonSearchUrl(it.title)}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    padding: "8px 10px",
-                    border: "1px solid #ccc",
-                    borderRadius: 10,
-                    textDecoration: "none",
-                    fontWeight: 600,
-                  }}
-                >
-                  View
-                </a>
               </div>
             </div>
           ))}
@@ -275,22 +194,7 @@ export default function ExploreClient({ items, listId }: { items: Item[]; listId
       )}
 
       {toast && (
-        <div
-          style={{
-            position: "fixed",
-            left: "50%",
-            bottom: 90,
-            transform: "translateX(-50%)",
-            padding: "10px 14px",
-            borderRadius: 999,
-            background: "rgba(15,23,42,0.95)",
-            color: "white",
-            fontWeight: 800,
-            fontSize: 13,
-            boxShadow: "0 10px 30px rgba(0,0,0,0.18)",
-            zIndex: 60,
-          }}
-        >
+        <div className="toast-pill">
           {toast}
         </div>
       )}

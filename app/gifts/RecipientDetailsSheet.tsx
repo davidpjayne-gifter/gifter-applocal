@@ -78,14 +78,12 @@ export default function RecipientDetailsSheet({
       >
         Edit details
       </button>
-      <div
-        className="fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-sm"
-        onClick={() => setOpen(false)}
-      />
-      <div className="fixed inset-x-0 bottom-0 z-[80]">
-        <div className="mx-auto w-full max-w-md rounded-t-3xl border border-slate-200 bg-white p-5 text-gray-900 shadow-2xl">
-          <div className="text-base font-black">Recipient details</div>
-          <div className="mt-1 text-xs text-gray-600">
+      <button type="button" className="sheet-backdrop" aria-label="Close" onClick={() => setOpen(false)} />
+      <div className="sheet">
+        <div className="sheet-panel">
+          <div className="sheet-grabber" />
+          <div className="title-2 text-[20px]">Recipient details</div>
+          <div className="footnote mt-1">
             Optional (helps with gift ideas later)
           </div>
 
@@ -94,13 +92,13 @@ export default function RecipientDetailsSheet({
             <input type="hidden" name="listId" value={listId} />
             <input type="hidden" name="seasonId" value={seasonId} />
 
-            <label className="text-sm font-semibold text-gray-900">
-              Gender <span className="text-gray-500">(optional)</span>
+            <label className="field">
+              <span className="field-label">Gender (optional)</span>
               <select
                 name="gender"
                 value={gender}
                 onChange={(event) => setGender(event.target.value)}
-                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900"
+                className="field-control"
               >
                 <option value="">Select…</option>
                 {genderOptions.map((option) => (
@@ -111,13 +109,13 @@ export default function RecipientDetailsSheet({
               </select>
             </label>
 
-            <label className="text-sm font-semibold text-gray-900">
-              Age range <span className="text-gray-500">(optional)</span>
+            <label className="field">
+              <span className="field-label">Age range (optional)</span>
               <select
                 name="ageRange"
                 value={ageRange}
                 onChange={(event) => setAgeRange(event.target.value)}
-                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-gray-900"
+                className="field-control"
               >
                 <option value="">Select…</option>
                 {ageRangeOptions.map((option) => (
@@ -132,14 +130,14 @@ export default function RecipientDetailsSheet({
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex-1 rounded-xl border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+                className="btn btn-primary"
               >
                 {isPending ? "Saving..." : "Save"}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-gray-900"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>

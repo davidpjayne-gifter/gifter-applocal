@@ -24,17 +24,7 @@ export default function CopyLinkButton({ sharePath }: { sharePath: string }) {
     <button
       type="button"
       onClick={onCopy}
-      style={{
-        padding: "8px 12px",
-        borderRadius: 12,
-        border: "1px solid #2563eb",
-        background: "#2563eb",
-        color: "#ffffff",
-        fontSize: 12,
-        fontWeight: 800,
-        cursor: "pointer",
-        marginTop: 12,
-      }}
+      className="btn btn-primary mt-3"
     >
       {copied ? "Copied!" : "Copy link"}
     </button>
