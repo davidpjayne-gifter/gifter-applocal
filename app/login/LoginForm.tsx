@@ -116,36 +116,24 @@ export default function LoginForm({ nextPath }: LoginFormProps) {
     setEmailTouched(false);
   }
 
-  const inputBase =
-    "w-full rounded-xl border px-3 py-2 text-sm shadow-sm transition " +
-    "focus:outline-none focus:ring-2 " +
-    "bg-white text-slate-900 border-slate-200 " +
-    "focus:border-blue-400 focus:ring-blue-200 " +
-    "dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700 dark:focus:border-blue-400 dark:focus:ring-blue-900/40";
-
-  const labelBase = "text-xs font-semibold text-slate-700 dark:text-slate-200";
-  const selectBase =
-    "w-full rounded-xl border bg-white px-4 py-3 text-base shadow-sm " +
-    "focus:outline-none focus:ring-2 focus:ring-blue-500 " +
-    "border-slate-200 appearance-none " +
-    "dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100";
+  const inputBase = "field-control";
+  const labelBase = "field-label";
+  const selectBase = "field-control";
 
   const showEmailError = (emailTouched || attemptedSubmit) && !emailIsValid;
   const canSubmit = emailIsValid && gender && ageRange;
 
   return (
-    <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-600/10 via-blue-600/5 to-blue-600/0 px-5 py-6 text-left shadow-sm">
+    <div className="group px-4 py-5">
       {status === "sent" ? (
         <div className="flex flex-col gap-4 text-sm">
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900/40 dark:bg-emerald-900/20">
-            <div className="font-semibold text-emerald-900 dark:text-emerald-100">
-              Check your email 📬
-            </div>
-            <div className="mt-1 text-sm text-emerald-900/90 dark:text-emerald-100/90">
+          <div className="rounded-xl px-4 py-3" style={{ background: "var(--success-soft)", color: "var(--success)" }}>
+            <div className="headline">Check your email</div>
+            <div className="subhead mt-1" style={{ color: "inherit" }}>
               We sent a secure sign-in link to {email.trim() || "your email"}.
             </div>
-            <div className="mt-1 text-xs text-emerald-800/80 dark:text-emerald-100/70">
-              It can take up to a minute. Check spam/promotions if you don’t see it.
+            <div className="footnote mt-1" style={{ color: "inherit" }}>
+              It can take up to a minute. Check spam or promotions if you don’t see it.
             </div>
           </div>
 
@@ -154,14 +142,14 @@ export default function LoginForm({ nextPath }: LoginFormProps) {
               type="button"
               onClick={handleResend}
               disabled={loading || resendCountdown > 0}
-              className="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300 dark:disabled:bg-blue-500/40"
+              className="btn btn-primary"
             >
               {resendCountdown > 0 ? `Resend link (${resendCountdown}s)` : "Resend link"}
             </button>
             <button
               type="button"
               onClick={handleUseDifferentEmail}
-              className="text-sm font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200"
+              className="btn btn-plain"
             >
               Use a different email
             </button>
@@ -200,7 +188,7 @@ export default function LoginForm({ nextPath }: LoginFormProps) {
               name="gender"
               value={gender}
               onChange={(event) => setGender(event.target.value)}
-              className={`${selectBase} ${gender ? "text-slate-900 dark:text-slate-100" : "text-slate-400"}`}
+              className={selectBase}
               required
             >
               <option value="">Select gender</option>
@@ -219,7 +207,7 @@ export default function LoginForm({ nextPath }: LoginFormProps) {
               name="ageRange"
               value={ageRange}
               onChange={(event) => setAgeRange(event.target.value)}
-              className={`${selectBase} ${ageRange ? "text-slate-900 dark:text-slate-100" : "text-slate-400"}`}
+              className={selectBase}
               required
             >
               <option value="">Select age range</option>
@@ -234,17 +222,15 @@ export default function LoginForm({ nextPath }: LoginFormProps) {
           <button
             type="submit"
             disabled={loading || !canSubmit}
-            className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300 dark:disabled:bg-blue-500/40"
+            className="btn btn-primary"
           >
             {loading ? "Sending..." : "Send my sign-in link"}
           </button>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            We’ll only email you sign-in links. No spam.
-          </p>
+          <p className="footnote text-center">We’ll only email you sign-in links. No spam.</p>
 
           {status === "error" && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-200">
+            <div className="rounded-xl px-4 py-3 text-sm font-semibold" style={{ background: "var(--danger-soft)", color: "var(--danger)" }}>
               {message}
             </div>
           )}

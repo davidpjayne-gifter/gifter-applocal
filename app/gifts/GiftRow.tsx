@@ -50,7 +50,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
   const undoBar =
     undoOpen && typeof document !== "undefined"
       ? createPortal(
-          <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 shadow-lg">
+          <div className="toast-pill flex max-w-md items-center justify-between gap-3">
             <div className="flex items-center justify-between gap-3">
               <span>Gift deleted</span>
               <button
@@ -64,7 +64,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                   setDeleting(false);
                   setUndoOpen(false);
                 }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-900"
+                className="btn btn-tint min-h-0 px-3 py-1 text-sm"
               >
                 Undo
               </button>
@@ -243,11 +243,11 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
 
   return (
     <>
-      <li style={{ padding: "10px 0", borderTop: "1px solid #f1f5f9" }}>
+      <li className="py-3" style={{ boxShadow: "inset 0 0.5px 0 var(--separator)" }}>
       <div>
         {!isEditing ? (
-          <div className="text-slate-900" style={{ fontWeight: 800 }}>
-            🎁 {localGift.title}
+          <div className="headline">
+            {localGift.title}
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -258,7 +258,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
               value={editTitle}
               onChange={(event) => setEditTitle(event.target.value)}
               disabled={saving}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-slate-400 focus:outline-none disabled:bg-slate-100 dark:border-zinc-800"
+              className="field-control"
               placeholder="Gift title"
             />
 
@@ -272,7 +272,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                   onChange={(event) => setEditCost(event.target.value)}
                   disabled={saving}
                   inputMode="decimal"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-slate-400 focus:outline-none disabled:bg-slate-100 dark:border-zinc-800"
+                  className="field-control"
                   placeholder="e.g. 24.99"
                 />
               </div>
@@ -284,7 +284,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                   value={editTracking}
                   onChange={(event) => setEditTracking(event.target.value)}
                   disabled={saving}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-slate-400 focus:outline-none disabled:bg-slate-100 dark:border-zinc-800"
+                  className="field-control"
                   placeholder="Tracking number"
                 />
               </div>
@@ -297,7 +297,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+                className="btn btn-primary w-auto"
               >
                 {saving ? "Saving..." : "Save"}
               </button>
@@ -308,7 +308,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                   setSaveError("");
                 }}
                 disabled={saving}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-zinc-800 dark:hover:border-zinc-700"
+                className="btn btn-secondary w-auto"
               >
                 Cancel
               </button>
@@ -329,7 +329,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                   type="button"
                   onClick={handleEditClick}
                   disabled={isSeasonWrapped}
-                  className="rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-tint min-h-8 px-3 py-1 text-sm disabled:opacity-60"
                   title={isSeasonWrapped ? "Reopen season to edit." : "Edit gift"}
                 >
                   Edit
@@ -338,7 +338,7 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
                   type="button"
                   onClick={handleDelete}
                   disabled={deleting || isSeasonWrapped}
-                  className="rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 transition hover:border-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-danger-text min-h-8 px-3 py-1 text-sm disabled:opacity-60"
                   title={isSeasonWrapped ? "Reopen season to edit." : "Delete gift"}
                 >
                   {deleting ? "Deleting..." : "Delete"}
@@ -349,14 +349,16 @@ export default function GiftRow({ gift, updateGiftStatus, isSeasonWrapped = fals
         )}
 
         {!isEditing && (
-          <div className="text-slate-900" style={{ fontSize: 12, marginTop: 6 }}>
-            📦 Status: {isWrapped ? "Wrapped" : statusLabel(shipping)}
+          <div className="footnote mt-2">
+            {isWrapped ? "Wrapped" : statusLabel(shipping)}
+            {typeof localGift.cost === "number" ? ` · $${localGift.cost}` : ""}
           </div>
         )}
 
         {!isEditing && localGift.tracking_number && (
-          <div style={{ fontSize: 12, marginTop: 6 }}>
-            Tracking: {localGift.tracking_number} <CopyButton text={localGift.tracking_number} />
+          <div className="footnote mt-2 flex items-center gap-2">
+            <span className="truncate">{localGift.tracking_number}</span>
+            <CopyButton text={localGift.tracking_number} />
           </div>
         )}
 

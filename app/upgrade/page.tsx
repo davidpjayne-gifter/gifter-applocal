@@ -3,7 +3,7 @@ import UpgradeClient from "./UpgradeClient";
 
 export default function UpgradePage() {
   return (
-    <main style={{ padding: 24, maxWidth: 520, margin: "0 auto" }}>
+    <main className="app-screen">
       <Suspense>
         <UpgradeClient />
       </Suspense>

@@ -17,13 +17,9 @@ type Props = {
 };
 
 function confirmButtonClass(variant: Variant) {
-  if (variant === "danger") {
-    return "bg-rose-600 text-white hover:bg-rose-700";
-  }
-  if (variant === "success") {
-    return "bg-emerald-600 text-white hover:bg-emerald-700";
-  }
-  return "bg-slate-900 text-white hover:bg-slate-800";
+  if (variant === "danger") return "btn btn-danger";
+  if (variant === "success") return "btn btn-primary";
+  return "btn btn-primary";
 }
 
 export default function ConfirmDialog({
@@ -40,7 +36,7 @@ export default function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
 
-  const focusable = useMemo(() => [cancelRef, confirmRef], []);
+  const focusable = useMemo(() => [confirmRef, cancelRef], []);
 
   useEffect(() => {
     if (!open) return;
@@ -85,47 +81,32 @@ export default function ConfirmDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <button
-        type="button"
-        onClick={onCancel}
-        className="absolute inset-0 h-full w-full bg-slate-900/50"
-        aria-label="Close dialog"
-      />
-      <div
-        className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-      >
-        <h2 id="confirm-dialog-title" className="text-lg font-bold text-slate-900">
-          {title}
-        </h2>
-        {description && <p className="mt-2 text-sm text-slate-600">{description}</p>}
+    <>
+      <button type="button" onClick={onCancel} className="sheet-backdrop" aria-label="Close dialog" />
+      <div className="sheet">
+        <div className="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
+          <div className="sheet-grabber" />
+          <h2 id="confirm-dialog-title" className="title-2 text-[20px]">
+            {title}
+          </h2>
+          {description && <p className="subhead mt-2 whitespace-pre-line">{description}</p>}
 
-        <div className="mt-5 flex justify-end gap-3">
-          <button
-            ref={cancelRef}
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-zinc-800 dark:disabled:bg-zinc-900"
-          >
-            {cancelText}
-          </button>
-          <button
-            ref={confirmRef}
-            type="button"
-            onClick={onConfirm}
-            disabled={loading}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:bg-slate-400 ${confirmButtonClass(
-              variant
-            )}`}
-          >
-            {loading ? "Working..." : confirmText}
-          </button>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              ref={confirmRef}
+              type="button"
+              onClick={onConfirm}
+              disabled={loading}
+              className={confirmButtonClass(variant)}
+            >
+              {loading ? "Working..." : confirmText}
+            </button>
+            <button ref={cancelRef} type="button" onClick={onCancel} disabled={loading} className="btn btn-secondary">
+              {cancelText}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

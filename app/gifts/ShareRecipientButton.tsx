@@ -153,19 +153,7 @@ export default function ShareRecipientButton({
     <button
       type="button"
       onClick={handleClick}
-      style={{
-        padding: "6px 10px",
-        borderRadius: 10,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
-        fontSize: 12,
-        fontWeight: 800,
-        color: "#334155",
-        cursor: "pointer",
-        pointerEvents: "auto",
-        position: "relative",
-        zIndex: 1,
-      }}
+      className="btn btn-secondary"
     >
       {copied
         ? "Link copied"

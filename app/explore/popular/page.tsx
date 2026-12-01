@@ -1,6 +1,6 @@
 export default function PopularExplorePage() {
   return (
-    <main className="min-h-screen mx-auto w-full max-w-xl bg-white px-4 py-8 text-center text-slate-900 sm:px-6 dark:bg-slate-950 dark:text-slate-50">
+    <main className="app-screen">
       <div className="mb-4 flex justify-start">
         <a
           href="/"
@@ -9,7 +9,7 @@ export default function PopularExplorePage() {
           ← Main
         </a>
       </div>
-      <h1 className="text-2xl font-semibold">GIFTer Pro 🎁✨</h1>
+      <h1 className="large-title">GIFTer Pro</h1>
       <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">
         More smart gifting tools are on the way.
       </p>

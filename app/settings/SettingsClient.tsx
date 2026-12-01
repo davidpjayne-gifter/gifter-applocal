@@ -308,12 +308,12 @@ export default function SettingsClient({
 
   if (initialLoading) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800">
-          <h1 className="text-xl font-black text-slate-900">Settings</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Loading your settings...
-          </p>
+      <div className="app-screen">
+        <h1 className="large-title pt-3">Settings</h1>
+        <div className="group mt-6 p-4">
+          <div className="skeleton h-4 w-40" />
+          <div className="skeleton mt-3 h-4 w-full" />
+          <div className="skeleton mt-3 h-11 w-full" />
         </div>
       </div>
     );
@@ -321,36 +321,24 @@ export default function SettingsClient({
 
   if (!profile && checkedSession) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800">
-          <h1 className="text-xl font-black text-slate-900">Settings</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Please sign in to view your settings.
-          </p>
-          <SignInCtaButton className="mt-4 inline-flex items-center justify-center rounded-xl border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 transition hover:border-blue-400 dark:border-blue-700">
-            Go to sign in
-          </SignInCtaButton>
+      <div className="app-screen">
+        <h1 className="large-title pt-3">Settings</h1>
+        <div className="group empty mt-6">
+          <p className="subhead">Please sign in to view your settings.</p>
+          <SignInCtaButton className="btn btn-primary mt-5">Go to sign in</SignInCtaButton>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10">
-      <Link
-        href="/gifts"
-        className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:hover:border-slate-600"
-      >
-        Back to my GIFTs
-      </Link>
-      <h1 className="mt-4 text-2xl font-black text-slate-900 dark:text-slate-100">Settings</h1>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        Manage your account and billing.
-      </p>
+    <div className="app-screen">
+      <h1 className="large-title pt-3">Settings</h1>
+      <p className="subhead mt-1">Manage your account and billing.</p>
 
       <div className="mt-8 grid gap-6">
         {showManageBilling && (
-          <section className="rounded-2xl border border-blue-200/60 bg-blue-50/50 p-6 shadow-sm dark:border-blue-800/50 dark:bg-blue-900/20">
+          <section className="group p-5">
             <div className="text-lg font-bold text-slate-900 dark:text-slate-50">
               🎉 You’re Pro!
             </div>
@@ -374,13 +362,13 @@ export default function SettingsClient({
           </section>
         )}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800">
+        <section className="group p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Account</h2>
+            <h2 className="headline">Account</h2>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm text-slate-700">
+            <label className="field-label">
               Email
               <input
                 id="settings-email"
@@ -388,11 +376,11 @@ export default function SettingsClient({
                 value={profile?.email ?? ""}
                 readOnly
                 autoComplete="email"
-                className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-zinc-800"
+                className="field-control"
               />
             </label>
 
-            <label className="text-sm text-slate-700">
+            <label className="field-label">
               Name
               <input
                 id="settings-name"
@@ -400,7 +388,7 @@ export default function SettingsClient({
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 autoComplete="name"
-                className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none dark:border-zinc-800"
+                className="field-control"
                 placeholder="Your name"
               />
             </label>
@@ -414,21 +402,21 @@ export default function SettingsClient({
             type="button"
             onClick={handleSaveName}
             disabled={accountLoading}
-            className="mt-5 inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-slate-400"
+            className="btn btn-primary mt-5"
           >
             {accountLoading ? "Saving..." : "Save"}
           </button>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800">
+        <section className="group p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900">Plan & Billing</h2>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-700 dark:border-zinc-800">
+            <h2 className="headline">Plan & Billing</h2>
+            <span className="chip">
               {planLabel}
             </span>
           </div>
 
-          <div className="mt-4 text-sm text-slate-700">
+          <div className="subhead mt-4">
             Renewal date: <span className="font-semibold">{formatDate(profile?.current_period_end)}</span>
           </div>
 
@@ -438,7 +426,7 @@ export default function SettingsClient({
                 type="button"
                 onClick={handleUpgrade}
                 disabled={billingLoading}
-                className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-slate-400"
+                className="btn btn-primary"
               >
                 {billingLoading ? "Opening checkout..." : "Upgrade to Pro"}
               </button>
@@ -449,7 +437,7 @@ export default function SettingsClient({
                 type="button"
                 onClick={handleManageBilling}
                 disabled={portalLoading}
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-zinc-800"
+                className="btn btn-secondary w-auto"
               >
                 {portalLoading ? "Opening portal..." : "Manage Billing"}
               </button>
@@ -467,16 +455,16 @@ export default function SettingsClient({
 
         <section
           id="past-seasons"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800"
+          className="group p-5"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Past Seasons</h2>
+            <h2 className="headline">Past Seasons</h2>
             <span className="text-xs font-semibold text-slate-600">
               {pastSeasons.length}
             </span>
           </div>
 
-          <p className="mt-2 text-sm text-slate-600">View previous seasons.</p>
+          <p className="subhead mt-2">View previous seasons.</p>
 
           <div className="mt-4 divide-y divide-slate-200 dark:divide-zinc-800">
             {pastSeasons.length === 0 && (
@@ -486,15 +474,15 @@ export default function SettingsClient({
             {pastSeasons.map((season) => (
               <div key={season.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">{season.name}</div>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="headline">{season.name}</div>
+                  <div className="footnote mt-1">
                     Wrapped ✅ • People {season.peopleCount} • Gifts {season.giftsCount}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/gifts?seasonId=${season.id}`}
-                    className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:border-slate-300 dark:border-zinc-800 dark:hover:border-zinc-700"
+                    className="btn btn-tint min-h-11 px-4 text-[15px]"
                   >
                     View
                   </Link>
@@ -503,7 +491,7 @@ export default function SettingsClient({
                     <input type="hidden" name="listId" value={listId} />
                     <button
                       type="submit"
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300"
+                      className="btn btn-secondary min-h-11 w-auto px-4 text-[15px]"
                     >
                       Reopen
                     </button>
@@ -514,14 +502,14 @@ export default function SettingsClient({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-rose-200 bg-rose-50/50 p-6 shadow-sm dark:border-rose-900">
-          <h2 className="text-lg font-bold text-rose-700">Danger Zone</h2>
+        <section className="group p-5">
+          <h2 className="headline" style={{ color: "var(--danger)" }}>Danger Zone</h2>
 
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={handleSignOut}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 dark:border-zinc-700"
+              className="btn btn-secondary w-auto"
             >
               Sign out
             </button>
@@ -529,7 +517,7 @@ export default function SettingsClient({
             <button
               type="button"
               onClick={() => setConfirmDeleteOpen(true)}
-              className="rounded-xl border border-rose-300 bg-rose-600 px-4 py-2 text-sm font-semibold text-white"
+              className="btn btn-danger w-auto"
             >
               Delete account
             </button>

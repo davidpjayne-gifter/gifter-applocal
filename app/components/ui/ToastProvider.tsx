@@ -69,11 +69,11 @@ export default function ToastProvider({ children }: Props) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[60] flex w-[min(360px,90vw)] flex-col gap-3">
+      <div className="fixed inset-x-4 z-[80] flex flex-col gap-2" style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}>
         {toasts.map((item) => (
           <div
             key={item.id}
-            className={`rounded-xl border px-4 py-3 shadow-lg ${variantStyles(item.variant)}`}
+            className={`rounded-2xl px-4 py-3 shadow-lg ${variantStyles(item.variant)}`}
             role="status"
             aria-live="polite"
           >

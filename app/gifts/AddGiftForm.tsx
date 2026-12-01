@@ -289,63 +289,11 @@ export default function AddGiftForm({
   return (
     <>
       {triggerVariant === "floating" ? (
-        <div
-          style={{
-            position: "fixed",
-            right: 18,
-            bottom: "calc(5rem + env(safe-area-inset-bottom))",
-            zIndex: 60,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
-          <button
-            onClick={() => setOpen(true)}
-            style={{
-              width: 108,
-              height: 108,
-              borderRadius: 28,
-              border: "1px solid #e2e8f0",
-              background: "#0f172a",
-              color: "white",
-              fontWeight: 900,
-              fontSize: 28,
-              boxShadow: "0 10px 30px rgba(0,0,0,0.18)",
-              cursor: "pointer",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 2,
-            }}
-            aria-label="Add gift"
-          >
-            <span aria-hidden style={{ lineHeight: 1 }}>
-              +
-            </span>
-            <span style={{ fontSize: 14 }}>Add GIFT</span>
-            <span aria-hidden style={{ fontSize: 24, lineHeight: 1 }}>
-              🎁
-            </span>
-          </button>
-        </div>
+        <button onClick={() => setOpen(true)} className="fab" aria-label="Add gift">
+          +
+        </button>
       ) : (
-        <button
-          onClick={() => setOpen(true)}
-          style={{
-            width: "100%",
-            maxWidth: 240,
-            padding: "10px 14px",
-            borderRadius: 14,
-            border: "1px solid #0f172a",
-            background: "#0f172a",
-            color: "#fff",
-            fontWeight: 900,
-            cursor: "pointer",
-          }}
-        >
+        <button onClick={() => setOpen(true)} className="btn btn-tint">
           Add Gift
         </button>
       )}
@@ -354,111 +302,51 @@ export default function AddGiftForm({
       <Toast message={toast ?? ""} onClose={() => setToast(null)} variant="success" />
 
       {/* Backdrop */}
-      {open && (
-        <div
-          onClick={handleClose}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15,23,42,0.35)",
-            backdropFilter: "blur(6px)",
-            zIndex: 40,
-          }}
-        />
-      )}
+      {open && <button type="button" className="sheet-backdrop" aria-label="Close" onClick={handleClose} />}
 
-      {/* Bottom sheet */}
       <div
+        className="sheet"
         style={{
-          position: "fixed",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 45,
           transform: open ? "translateY(0)" : "translateY(110%)",
-          transition: "transform 220ms ease",
+          transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <div
-          ref={sheetRef}
-          className="bg-white text-gray-900"
-          style={{
-            maxWidth: 520,
-            margin: "0 auto",
-            background: "#fff",
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 -10px 40px rgba(0,0,0,0.12)",
-            padding: 16,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div className="text-gray-900" style={{ fontSize: 16, fontWeight: 900 }}>
-              🎁 Add a GIFT
-            </div>
-            <button
-              onClick={handleClose}
-              style={{
-                border: "1px solid #e2e8f0",
-                background: "#fff",
-                borderRadius: 999,
-                padding: "6px 10px",
-                fontWeight: 900,
-                cursor: "pointer",
-              }}
-            >
+        <div ref={sheetRef} className="sheet-panel">
+          <div className="sheet-grabber" />
+          <div className="flex items-center justify-between">
+            <div className="title-2 text-[20px]">Add a gift</div>
+            <button onClick={handleClose} className="btn btn-plain" type="button">
               Close
             </button>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <span className="text-gray-900" style={{ fontSize: 12, fontWeight: 900 }}>
-                Person
-              </span>
+          <div className="mt-3 flex flex-col gap-3">
+            <label className="field">
+              <span className="field-label">Person</span>
               <input
                 id="add-gift-recipient"
                 name="recipient"
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
                 placeholder="e.g., Emma"
-                className="text-gray-900 placeholder:text-gray-400"
-                style={{
-                  padding: "12px 12px",
-                  borderRadius: 14,
-                  border: "1px solid #e2e8f0",
-                  fontSize: 14,
-                  outline: "none",
-                }}
+                className="field-control"
               />
             </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <span className="text-gray-900" style={{ fontSize: 12, fontWeight: 900 }}>
-                Gift
-              </span>
+            <label className="field">
+              <span className="field-label">Gift</span>
               <input
                 id="add-gift-title"
                 name="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., AirPods case"
-                className="text-gray-900 placeholder:text-gray-400"
-                style={{
-                  padding: "12px 12px",
-                  borderRadius: 14,
-                  border: "1px solid #e2e8f0",
-                  fontSize: 14,
-                  outline: "none",
-                }}
+                className="field-control"
               />
             </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <span className="text-gray-900" style={{ fontSize: 12, fontWeight: 900 }}>
-                Cost
-              </span>
+            <label className="field">
+              <span className="field-label">Cost</span>
               <input
                 id="add-gift-cost"
                 name="cost"
@@ -472,25 +360,16 @@ export default function AddGiftForm({
                 inputMode="decimal"
                 pattern="[0-9]*"
                 required
-                className="text-gray-900 placeholder:text-gray-400"
-                style={{
-                  padding: "12px 12px",
-                  borderRadius: 14,
-                  border: "1px solid #e2e8f0",
-                  fontSize: 14,
-                  outline: "none",
-                }}
+                className="field-control"
               />
-              <p className="mt-1 text-xs text-gray-500">Required</p>
+              <p className="footnote">Required</p>
               {costError && (
                 <span className="text-xs font-semibold text-rose-600">{costError}</span>
               )}
             </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <span className="text-gray-900" style={{ fontSize: 12, fontWeight: 900 }}>
-                Tracking (optional)
-              </span>
+            <label className="field">
+              <span className="field-label">Tracking (optional)</span>
               <input
                 id="add-gift-tracking"
                 name="tracking"
@@ -500,50 +379,15 @@ export default function AddGiftForm({
                 inputMode="text"
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="text-gray-900 placeholder:text-gray-400"
-                style={{
-                  padding: "12px 12px",
-                  borderRadius: 14,
-                  border: "1px solid #e2e8f0",
-                  fontSize: 14,
-                  outline: "none",
-                }}
+                className="field-control"
               />
             </label>
 
-            <button
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              style={{
-                marginTop: 6,
-                padding: "12px 14px",
-                borderRadius: 16,
-                border: "1px solid #0f172a",
-                background: canSubmit ? "#0f172a" : "#cbd5e1",
-                color: "#fff",
-                fontWeight: 900,
-                fontSize: 14,
-                cursor: canSubmit ? "pointer" : "not-allowed",
-              }}
-            >
+            <button onClick={handleSubmit} disabled={!canSubmit} className="btn btn-primary mt-1">
               {submitting ? "Adding…" : "Add gift"}
             </button>
 
-            <button
-              type="button"
-              onClick={handleClose}
-              style={{
-                marginTop: 6,
-                padding: "10px 14px",
-                borderRadius: 14,
-                border: "1px solid #e2e8f0",
-                background: "#fff",
-                color: "#0f172a",
-                fontWeight: 900,
-                fontSize: 14,
-                cursor: "pointer",
-              }}
-            >
+            <button type="button" onClick={handleClose} className="btn btn-secondary">
               Cancel
             </button>
 
@@ -594,21 +438,7 @@ export default function AddGiftForm({
               </div>
             )}
             {needsSignIn && (
-              <SignInCtaButton
-                style={{
-                  marginTop: 6,
-                  width: "100%",
-                  padding: "10px 12px",
-                  borderRadius: 12,
-                  border: "1px solid #0f172a",
-                  background: "#fff",
-                  color: "#0f172a",
-                  fontWeight: 900,
-                  cursor: "pointer",
-                }}
-              >
-                Go to sign in
-              </SignInCtaButton>
+              <SignInCtaButton className="btn btn-secondary">Go to sign in</SignInCtaButton>
             )}
 
             {isPro ? (
@@ -629,21 +459,7 @@ export default function AddGiftForm({
           )}
 
             {showUpgradeCta && (
-              <button
-                type="button"
-                onClick={() => router.push("/pricing")}
-                style={{
-                  marginTop: 8,
-                  width: "100%",
-                  padding: "10px 12px",
-                  borderRadius: 12,
-                  border: "1px solid #0f172a",
-                  background: "#0f172a",
-                  color: "#fff",
-                  fontWeight: 900,
-                  cursor: "pointer",
-                }}
-              >
+              <button type="button" onClick={() => router.push("/pricing")} className="btn btn-primary">
                 Go Pro
               </button>
             )}

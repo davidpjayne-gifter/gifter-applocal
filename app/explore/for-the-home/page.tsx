@@ -89,7 +89,7 @@ export default function ForTheHomeExplorePage() {
   ];
 
   return (
-    <main className="min-h-screen mx-auto w-full max-w-xl bg-white px-4 py-8 text-center text-slate-900 sm:px-6 dark:bg-slate-950 dark:text-slate-50">
+    <main className="app-screen">
       <div className="mb-4 flex justify-start">
         <a
           href="/"
@@ -98,7 +98,7 @@ export default function ForTheHomeExplorePage() {
           ← Main
         </a>
       </div>
-      <h1 className="text-2xl font-semibold">🏡 For the Home</h1>
+      <h1 className="large-title">For the Home</h1>
 
       <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
         An Amazon affiliate earns from qualifying purchases.

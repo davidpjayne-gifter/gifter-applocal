@@ -68,8 +68,9 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <main style={{ padding: 24, textAlign: "center" }}>
-      <div style={{ fontWeight: 700 }}>Signing you in...</div>
+    <main className="app-screen app-screen-center text-center">
+      <div className="headline">Signing you in…</div>
+      <div className="skeleton mx-auto mt-4 h-1.5 w-32" />
     </main>
   );
 }
